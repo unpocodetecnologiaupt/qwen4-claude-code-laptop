@@ -5,6 +5,50 @@ crear 5 páginas visuales (un solo `index.html`, sin librerías ni internet). Co
 
 Canal: **Un Poco de Tecnología**.
 
+**Contenido:** [Proceso](#cómo-fue-el-proceso) · [Retos](#los-5-retos) · [Resultados](#resultados) · [Descargas](#descargas) · [Cómo repetirlo](#antes-de-correr-ajusta-las-rutas) · [Archivos](#qué-hay-en-el-repo)
+
+## Cómo fue el proceso
+
+```text
+Preparar → Afinar → Probar → Repetir fallos → Calificar a ciegas → Comparar
+```
+
+Claude Code dirigió todo desde la nube. El evaluado era otra instancia de Claude Code conectada a cada modelo local.
+
+1. **Preparar (28/12).** Se compiló llama.cpp, se escribieron las 5 instrucciones y se cerraron programas
+   para liberar memoria. Cada prueba arranca en una carpeta vacía.
+2. **Afinar (28/12).** Cada modelo se probó con varias configuraciones y se eligió la más rápida sin usar
+   memoria compartida de la GPU.
+3. **Probar (28 y 29/12).** Un modelo a la vez, un intento por reto: ISTA-DASLab, Q4, Qwen3.6, Gemma 4 y los chicos;
+   después Haiku 5.5 en la nube y al final la Q3 de Unsloth v3.5, recién publicada.
+4. **Repetir fallos del entorno (29/12).** Permisos de carpeta, una plantilla de chat incompatible y una
+   herramienta que pedía aprobación manual. El 9B completo se canceló por lento.
+5. **La laptop se frenó (29/12).** Bajó a 20–30 tok/s. Tras reiniciar se recuperó y se repitieron las dos pruebas
+   afectadas de Unsloth. No se identificó la causa.
+6. **Calificar a ciegas (30/12).** Otra instancia de Claude recibió las 50 páginas con letras al azar, las usó en
+   el navegador y puso de 0 a 20 en cinco criterios.
+7. **Comparar.** Se juntaron métricas, notas y capturas en una página.
+
+El detalle de cada paso está en [`PROCESO.md`](PROCESO.md) y la bitácora con horas en
+[`registro-avisos.txt`](registro-avisos.txt).
+
+## Los 5 retos
+
+| Reto | Contexto | Qué pide | Instrucción |
+|---|---|---|---|
+| Lluvia y nieve | 64K | Cambiar entre ambas, salpicaduras, nieve que se acumula, controles | [ver](prompts/reto1-lluvia.txt) |
+| Serpiente | 64K | El juego completo con récord, pausa y velocidad | [ver](prompts/reto2-serpiente.txt) |
+| Fuegos artificiales | 128K | Ciudad junto al agua, reflejos, cohetes al hacer clic, gran final | [ver](prompts/reto1-fuegos.txt) |
+| Acuario vivo | 128K | Peces en grupo, comida, día y noche, suciedad y camarones | [ver](prompts/reto2-acuario.txt) |
+| Pelotas en un hexágono | 128K | Hexágono que gira, gravedad, choques sin traslaparse, controles | [ver](prompts/reto3-hexagono.txt) |
+
+Reglas: un intento, sin ayuda, esfuerzo `xhigh`, sin skills, MCP ni memoria, sin límite de tiempo
+(se corta tras 10 minutos sin actividad).
+
+## Equipo
+
+RTX 4060 Laptop de 8 GB · 31.7 GB de RAM · i7-13700HX · Windows 11.
+
 ## Resultados
 
 Calidad sobre 100, calificada a ciegas por Claude.
@@ -42,25 +86,6 @@ Calidad sobre 100, calificada a ciegas por Claude.
 Clona el repo y abre `resultados/index.html` en el navegador. Ahí están las 50 páginas, capturas, las versiones
 a los 10, 20 y 30 minutos, los comentarios por criterio y la configuración de cada modelo.
 La calificación empieza oculta: botón **Mostrar calificación**.
-
-**Cómo se hizo todo, paso a paso: [`PROCESO.md`](PROCESO.md).**
-
-## Los 5 retos
-
-| Reto | Contexto | Qué pide | Instrucción |
-|---|---|---|---|
-| Lluvia y nieve | 64K | Cambiar entre ambas, salpicaduras, nieve que se acumula, controles | [ver](prompts/reto1-lluvia.txt) |
-| Serpiente | 64K | El juego completo con récord, pausa y velocidad | [ver](prompts/reto2-serpiente.txt) |
-| Fuegos artificiales | 128K | Ciudad junto al agua, reflejos, cohetes al hacer clic, gran final | [ver](prompts/reto1-fuegos.txt) |
-| Acuario vivo | 128K | Peces en grupo, comida, día y noche, suciedad y camarones | [ver](prompts/reto2-acuario.txt) |
-| Pelotas en un hexágono | 128K | Hexágono que gira, gravedad, choques sin traslaparse, controles | [ver](prompts/reto3-hexagono.txt) |
-
-Reglas: un intento, sin ayuda, esfuerzo `xhigh`, sin skills, MCP ni memoria, sin límite de tiempo
-(se corta tras 10 minutos sin actividad).
-
-## Equipo
-
-RTX 4060 Laptop de 8 GB · 31.7 GB de RAM · i7-13700HX · Windows 11.
 
 ## Descargas
 
