@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lluvia y Nieve</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { overflow: hidden; background: #000; font-family: 'Segoe UI', Arial, sans-serif; }
+  canvas { display: block; }
+
+  #controls {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 14px;
+    padding: 18px 22px;
+    color: #fff;
+    z-index: 10;
+    min-width: 210px;
+    user-select: none;
+  }
+  #controls h2 {
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+    opacity: 0.7;
+    text-align: center;
+  }
+  .ctrl-row {
+    margin-bottom: 14px;
+  }
+  .ctrl-row label {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 6px;
+    opacity: 0.85;
+  }
+  .ctrl-row .val {
+    float: right;
+    opacity: 0.6;
+    font-size: 12px;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255,255,255,0.2);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 6px rgba(0,0,0,0.4);
+    cursor: pointer;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    border: none;
+    box-shadow: 0 0 6px rgba(0,0,0,0.4);
+    cursor: pointer;
+  }
+  #toggleBtn {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-top: 4px;
+    letter-spacing: 1px;
+  }
+  #toggleBtn.rain {
+    background: linear-gradient(135deg, #3a7bd5, #00d2ff);
+    color: #fff;
+  }
+  #toggleBtn.snow {
+    background: linear-gradient(135deg, #a8c0d6, #e2e8f0);
+    color: #2c3e50;
+  }
+  #toggleBtn:hover { opacity: 0.85; transform: scale(1.03); }
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+
+<div id="controls">
+  <h2 id="modeLabel">Lluvia</h2>
+  <div class="ctrl-row">
+    <label>Intensidad <span class="val" id="intVal">50%</span></label>
+    <input type="range" id="intensity" min="0" max="100" value="50">
+  </div>
+  <div class="ctrl-row">
+    <label>Viento <span class="val" id="windVal">0</span></label>
+    <input type="range" id="wind" min="-100" max="100" value="0">
+  </div>
+  <button id="toggleBtn" class="rain">Modo Nieve</button>
+</div>
+
+<script>
+// ─── Canvas ───
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ─── State ───
+let mode = 'rain'; // 'rain' | 'snow'
+let intensity = 0.5;
+let wind = 0;
+let time = 0;
+let groundY;
+
+// ─── Controls ───
+const toggleBtn = document.getElementById('toggleBtn');
+const modeLabel = document.getElementById('modeLabel');
+const intensitySlider = document.getElementById('intensity');
+const intensityVal = document.getElementById('intVal');
+const windSlider = document.getElementById('wind');
+const windVal = document.getElementById('windVal');
+
+toggleBtn.addEventListener('click', () => {
+  if (mode === 'rain') {
+    mode = 'snow';
+    toggleBtn.textContent = 'Modo Lluvia';
+    toggleBtn.className = 'snow';
+    modeLabel.textContent = 'Nieve';
+  } else {
+    mode = 'rain';
+    toggleBtn.textContent = 'Modo Nieve';
+    toggleBtn.className = 'rain';
+    modeLabel.textContent = 'Lluvia';
+  }
+});
+
+intensitySlider.addEventListener('input', () => {
+  intensity = intensitySlider.value / 100;
+  intensityVal.textContent = intensitySlider.value + '%';
+});
+
+windSlider.addEventListener('input', () => {
+  wind = (windSlider.value - 50) / 25; // -2 to 2
+  windVal.textContent = windSlider.value > 50 ? '+' + (windSlider.value - 50) : windSlider.value < 50 ? (windSlider.value - 50) : '0';
+});
+
+// ─── Particles ───
+const MAX_RAIN = 800;
+const MAX_SNOW = 600;
+const MAX_SPLASH = 300;
+const MAX_SNOWFLAKE = 400;
+
+let raindrops = [];
+let snowflakes = [];
+let splashes = [];
+let snowAccumulation = []; // array of {x, h} segments for ground accumulation
+
+// ─── Landscape: pre-generate hills ───
+const hills = [];
+function generateHills() {
+  hills.length = 0;
+  const layers = [
+    { yFrac: 0.55, amp: 40, freq: 0.003, color: '#2d5a3d' },
+    { yFrac: 0.65, amp: 30, freq: 0.005, color: '#3a6b4a' },
+    { yFrac: 0.75, amp: 20, freq: 0.008, color: '#4a7d5c' },
+    { yFrac: 0.85, amp: 10, freq: 0.012, color: '#5a8f6a' },
+  ];
+  for (const l of layers) {
+    const pts = [];
+    for (let x = -10; x <= W + 10; x += 20) {
+      let y = l.yFrac * H;
+      y += Math.sin(x * l.freq) * l.amp;
+      y += Math.sin(x * l.freq * 2.3 + 1.5) * l.amp * 0.4;
+      y += Math.sin(x * l.freq * 4.7 + 3.2) * l.amp * 0.2;
+      pts.push({ x, y });
+    }
+    hills.push({ pts, color: l.color });
+  }
+}
+generateHills();
+window.addEventListener('resize', () => { resize(); generateHills(); });
+
+// ─── Sky gradient cache ───
+function getSkyGradient() {
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  if (mode === 'rain') {
+    grad.addColorStop(0, '#1a1a2e');
+    grad.addColorStop(0.3, '#16213e');
+    grad.addColorStop(0.6, '#1a2a4a');
+    grad.addColorStop(0.85, '#2c3e50');
+    grad.addColorStop(1, '#34495e');
+  } else {
+    grad.addColorStop(0, '#191970');
+    grad.addColorStop(0.3, '#202060');
+    grad.addColorStop(0.6, '#303070');
+    grad.addColorStop(0.85, '#404080');
+    grad.addColorStop(1, '#505090');
+  }
+  return grad;
+}
+
+// ─── Stars (visible in snow mode) ───
+const stars = [];
+for (let i = 0; i < 120; i++) {
+  stars.push({
+    x: Math.random() * 2000,
+    y: Math.random() * 500,
+    r: Math.random() * 1.5 + 0.3,
+    twinkle: Math.random() * Math.PI * 2,
+    speed: Math.random() * 2 + 1,
+  });
+}
+
+// ─── Moon ───
+const moon = { x: 0.8, y: 0.12, r: 30 };
+
+// ─── Spawn rain ───
+function spawnRain() {
+  const count = Math.floor(intensity * 15) + 1;
+  for (let i = 0; i < count && raindrops.length < MAX_RAIN; i++) {
+    raindrops.push({
+      x: Math.random() * (W + 200) - 100,
+      y: -10 - Math.random() * 60,
+      vx: wind * 2.5 + (Math.random() - 0.5) * 0.3,
+      vy: 10 + Math.random() * 8,
+      len: 15 + Math.random() * 20,
+      life: 1,
+    });
+  }
+}
+
+// ─── Spawn snow ───
+function spawnSnow() {
+  const count = Math.floor(intensity * 8) + 1;
+  for (let i = 0; i < count && snowflakes.length < MAX_SNOWFLAKE; i++) {
+    snowflakes.push({
+      x: Math.random() * (W + 100) - 50,
+      y: -10 - Math.random() * 40,
+      r: 1.5 + Math.random() * 3.5,
+      vx: wind * 0.8 + Math.sin(time * 0.5 + Math.random() * 10) * 0.3,
+      vy: 0.5 + Math.random() * 1.5,
+      wobble: Math.random() * Math.PI * 2,
+      wobbleSpeed: 1 + Math.random() * 2,
+      opacity: 0.4 + Math.random() * 0.6,
+    });
+  }
+}
+
+// ─── Splash ───
+function createSplash(x, y) {
+  const count = Math.floor(intensity * 4) + 1;
+  for (let i = 0; i < count && splashes.length < MAX_SPLASH; i++) {
+    splashes.push({
+      x,
+      y,
+      vx: (Math.random() - 0.5) * 3,
+      vy: -(1 + Math.random() * 3),
+      r: 0.5 + Math.random() * 1,
+      life: 1,
+      decay: 0.03 + Math.random() * 0.04,
+    });
+  }
+}
+
+// ─── Draw landscape ───
+function drawLandscape() {
+  // Sky
+  ctx.fillStyle = getSkyGradient();
+  ctx.fillRect(0, 0, W, H);
+
+  // Stars (snow mode)
+  if (mode === 'snow') {
+    for (const s of stars) {
+      const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(time * 0.02 * s.speed + s.twinkle));
+      ctx.beginPath();
+      ctx.arc(s.x % W, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,240,${twinkle * 0.8})`;
+      ctx.fill();
+    }
+  }
+
+  // Moon
+  const mx = moon.x * W;
+  const my = moon.y * H;
+  const mr = moon.r;
+  const moonGlow = ctx.createRadialGradient(mx, my, mr * 0.5, mx, my, mr * 5);
+  moonGlow.addColorStop(0, 'rgba(255,255,220,0.3)');
+  moonGlow.addColorStop(0.5, 'rgba(255,255,220,0.05)');
+  moonGlow.addColorStop(1, 'rgba(255,255,220,0)');
+  ctx.fillStyle = moonGlow;
+  ctx.fillRect(mx - mr * 5, my - mr * 5, mr * 10, mr * 10);
+
+  ctx.beginPath();
+  ctx.arc(mx, my, mr, 0, Math.PI * 2);
+  ctx.fillStyle = '#fffde7';
+  ctx.fill();
+  // crater details
+  ctx.beginPath();
+  ctx.arc(mx - 6, my - 4, 5, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(200,200,180,0.3)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(mx + 8, my + 6, 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hills
+  groundY = 0.85 * H;
+  for (const hill of hills) {
+    ctx.beginPath();
+    ctx.moveTo(-10, H + 10);
+    for (const p of hill.pts) {
+      ctx.lineTo(p.x, p.y);
+    }
+    ctx.lineTo(W + 10, H + 10);
+    ctx.closePath();
+    ctx.fillStyle = hill.color;
+    ctx.fill();
+  }
+
+  // Ground
+  const groundGrad = ctx.createLinearGradient(0, groundY, 0, H);
+  if (mode === 'rain') {
+    groundGrad.addColorStop(0, '#3a5a3a');
+    groundGrad.addColorStop(0.3, '#2d4a2d');
+    groundGrad.addColorStop(1, '#1a2e1a');
+  } else {
+    groundGrad.addColorStop(0, '#5a7a8a');
+    groundGrad.addColorStop(0.3, '#6a8a9a');
+    groundGrad.addColorStop(1, '#3a5a6a');
+  }
+  ctx.fillStyle = groundGrad;
+  ctx.fillRect(0, groundY, W, H - groundY);
+
+  // Snow accumulation on ground
+  if (mode === 'snow') {
+    drawSnowGround();
+  }
+}
+
+// ─── Snow ground accumulation ───
+let snowGround = []; // segments of accumulated snow height
+function initSnowGround() {
+  snowGround.length = 0;
+  const segs = 200;
+  for (let i = 0; i <= segs; i++) {
+    snowGround.push({ x: (i / segs) * W, h: 0 });
+  }
+}
+initSnowGround();
+window.addEventListener('resize', initSnowGround);
+
+function drawSnowGround() {
+  // Build path from snow ground segments
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (const s of snowGround) {
+    ctx.lineTo(s.x, groundY - s.h);
+  }
+  ctx.lineTo(W, H);
+  ctx.closePath();
+
+  const snowGrad = ctx.createLinearGradient(0, groundY - 30, 0, H);
+  snowGrad.addColorStop(0, '#e8eef4');
+  snowGrad.addColorStop(0.3, '#d0dae5');
+  snowGrad.addColorStop(1, '#a0b0c0');
+  ctx.fillStyle = snowGrad;
+  ctx.fill();
+
+  // Snow sparkle
+  const sparkleCount = Math.floor(snowGround.length * 0.1);
+  for (let i = 0; i < sparkleCount; i++) {
+    const idx = Math.floor(Math.random() * snowGround.length);
+    const s = snowGround[idx];
+    if (s.h > 1) {
+      const sparkle = Math.abs(Math.sin(time * 0.05 + i * 7.3));
+      ctx.beginPath();
+      ctx.arc(s.x + (Math.random() - 0.5) * 10, groundY - s.h + 2, 1, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${sparkle * 0.5})`;
+      ctx.fill();
+    }
+  }
+}
+
+function addSnowAccum(x) {
+  // Find nearest segment and add height
+  for (const s of snowGround) {
+    if (Math.abs(s.x - x) < 5) {
+      s.h = Math.min(s.h + 0.3 * intensity, 60);
+    }
+  }
+  // Smooth neighbors
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 1; i < snowGround.length - 1; i++) {
+      const avg = (snowGround[i - 1].h + snowGround[i].h + snowGround[i + 1].h) / 3;
+      snowGround[i].h += (avg - snowGround[i].h) * 0.15;
+    }
+  }
+}
+
+// ─── Draw rain ───
+function drawRain() {
+  ctx.strokeStyle = 'rgba(174,200,240,0.5)';
+  ctx.lineWidth = 1.5;
+  for (const d of raindrops) {
+    ctx.beginPath();
+    ctx.moveTo(d.x, d.y);
+    ctx.lineTo(d.x - d.vx * 1.5, d.y - d.len);
+    ctx.stroke();
+  }
+}
+
+// ─── Draw snowflakes ───
+function drawSnow() {
+  for (const s of snowflakes) {
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,255,255,${s.opacity})`;
+    ctx.fill();
+  }
+}
+
+// ─── Draw splashes ───
+function drawSplashes() {
+  for (const s of splashes) {
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r * s.life, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(174,200,240,${s.life * 0.6})`;
+    ctx.fill();
+  }
+}
+
+// ─── Wind indicator ───
+function drawWindIndicator() {
+  const cx = 40;
+  const cy = H - 40;
+  ctx.save();
+  ctx.translate(cx, cy);
+  const angle = wind * 0.5;
+  ctx.rotate(angle);
+  const len = 15 + intensity * 20;
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-len, 0);
+  ctx.lineTo(len, 0);
+  ctx.stroke();
+  // arrow head
+  ctx.beginPath();
+  ctx.moveTo(len, 0);
+  ctx.lineTo(len - 6, -4);
+  ctx.lineTo(len - 6, 4);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.fill();
+  ctx.restore();
+}
+
+// ─── Update rain ───
+function updateRain(dt) {
+  spawnRain();
+  drawRain();
+
+  for (let i = raindrops.length - 1; i >= 0; i--) {
+    const d = raindrops[i];
+    d.x += d.vx * dt * 60;
+    d.y += d.vy * dt * 60;
+
+    // Hit ground
+    if (d.y >= groundY) {
+      createSplash(d.x, groundY);
+      raindrops.splice(i, 1);
+      continue;
+    }
+    // Out of bounds
+    if (d.y > H + 50 || d.x < -200 || d.x > W + 200) {
+      raindrops.splice(i, 1);
+    }
+  }
+
+  // Update & draw splashes
+  for (let i = splashes.length - 1; i >= 0; i--) {
+    const s = splashes[i];
+    s.x += s.vx * dt * 60;
+    s.y += s.vy * dt * 60;
+    s.vy += 0.15 * dt * 60; // gravity
+    s.life -= s.decay * dt * 60;
+    if (s.life <= 0) {
+      splashes.splice(i, 1);
+    }
+  }
+  drawSplashes();
+}
+
+// ─── Update snow ───
+function updateSnow(dt) {
+  spawnSnow();
+  drawSnow();
+
+  for (let i = snowflakes.length - 1; i >= 0; i--) {
+    const s = snowflakes[i];
+    s.wobble += s.wobbleSpeed * dt;
+    s.vx = wind * 0.8 + Math.sin(s.wobble) * 0.5;
+    s.x += s.vx * dt * 60;
+    s.y += s.vy * dt * 60;
+
+    // Hit ground
+    if (s.y >= groundY - 2) {
+      addSnowAccum(s.x);
+      snowflakes.splice(i, 1);
+      continue;
+    }
+    // Out of bounds
+    if (s.y > H + 20 || s.x < -100 || s.x > W + 100) {
+      snowflakes.splice(i, 1);
+    }
+  }
+
+  drawSnowGround();
+}
+
+// ─── Lightning (rain mode) ───
+let lightning = { active: false, timer: 0, alpha: 0 };
+function maybeLightning(dt) {
+  if (mode !== 'rain') {
+    lightning.active = false;
+    return;
+  }
+  if (!lightning.active && Math.random() < 0.001 * intensity) {
+    lightning.active = true;
+    lightning.timer = 8;
+    lightning.alpha = 1;
+  }
+  if (lightning.active) {
+    lightning.timer -= dt * 60;
+    if (lightning.timer <= 0) {
+      lightning.alpha -= 0.08;
+      if (lightning.alpha <= 0) {
+        lightning.active = false;
+      }
+    }
+    // Flash
+    if (lightning.timer > 4 && Math.random() < 0.3) {
+      ctx.fillStyle = `rgba(255,255,255,${lightning.alpha * 0.3})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    // Lightning bolt
+    if (lightning.timer > 5) {
+      drawLightningBolt();
+    }
+  }
+}
+
+function drawLightningBolt() {
+  const sx = Math.random() * W * 0.8 + W * 0.1;
+  ctx.strokeStyle = `rgba(220,230,255,${lightning.alpha * 0.9})`;
+  ctx.lineWidth = 2;
+  ctx.shadowColor = '#8888ff';
+  ctx.shadowBlur = 20;
+  ctx.beginPath();
+  ctx.moveTo(sx, 0);
+  let x = sx, y = 0;
+  while (y < groundY) {
+    x += (Math.random() - 0.5) * 60;
+    y += 15 + Math.random() * 30;
+    ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+}
+
+// ─── Main loop ───
+let lastTime = performance.now();
+
+function loop(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+  time++;
+
+  ctx.clearRect(0, 0, W, H);
+  drawLandscape();
+
+  if (mode === 'rain') {
+    updateRain(dt);
+  } else {
+    updateSnow(dt);
+  }
+
+  maybeLightning(dt);
+  drawWindIndicator();
+
+  requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

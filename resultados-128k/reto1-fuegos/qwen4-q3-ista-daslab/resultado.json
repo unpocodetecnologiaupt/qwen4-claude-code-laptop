@@ -1,0 +1,42 @@
+{
+  "modelo": "qwen4-q3-ista-daslab",
+  "reto": "reto1-fuegos",
+  "nombre_reto": "Fuegos artificiales",
+  "configuracion": "referencia3400",
+  "esfuerzo": "xhigh",
+  "sin_actividad": false,
+  "tiempo_total_s": 2474.9,
+  "tokens_escritos": 84983,
+  "segundos_escribiendo": 2094.2,
+  "velocidad_tok_s": 40.58,
+  "tokens_leidos": 112099,
+  "gpu_uso_promedio": 87.1,
+  "vram_max_mib": 7759.0,
+  "temp_max_c": 65.0,
+  "capas_gpu": "42/42",
+  "contexto": 131072,
+  "termino": true,
+  "se_acabo_el_tiempo": false,
+  "creo_index": true,
+  "falla_servidor": false,
+  "codigo_salida": 0,
+  "turnos": 61,
+  "resultado_agente": "success",
+  "herramientas": {
+    "Bash": 10,
+    "Write": 3,
+    "Edit": 20,
+    "Read": 20,
+    "Glob": 2,
+    "Grep": 4
+  },
+  "texto_final": "Listo. `index.html` es el único archivo de la carpeta.\n\n## Qué hay dentro\n\n**Escena** — Canvas a pantalla completa (`devicePixelRatio` capado a 2), cielo degradado con ~90–260 estrellas parpadeantes, luna con halo, ciudad generada proceduralmente en dos capas (lejana azulada + cercana oscura) con ventanas encendidas y luces de aviación rojas parpadeantes, y agua a `waterY = 0.72·H`.\n\n**Física de las chispas** — gravedad `300·unit`, arrastre exponencial, viento lento sinusoidal, y desvanecimiento progresivo (`life/maxLife`). Se apagan poco a poco, como pediste.\n\n**Reflejos** — la ciudad se refleja en bandas ondulantes; las explosiones y las chispas se reflejan con coordenadas espejadas (`mirrorY`, `REF_SQUASH = 0.86`) recortadas al rectángulo del agua, más ondas elípticas cuando las chispas caen al agua, columna de luz de la luna y 54 destellos dispersos en la superficie.\n\n**Regla de los 45°** — en vez de inclinar el cohete, se **recoloca el origen**: se elige `x0` al azar y uniforme en `[tx − rise·tan44°, tx + rise·tan44°] ∩ [2, W−2]`, que siempre contiene `tx`. El avance es una recta con easing (sin gravedad sobre el cohete), así que la dirección es constante y el ángulo instantáneo nunca pasa de 44°. Verificado: `atan2(|dx|, rise) ≤ 44°` para cualquier clic, incluidas las esquinas y el agua.\n\n**Gran final** — 30 cohetes repartidos en ~3 s con densidad creciente (`3.0·(i/29)^1.35`), potencia creciente, y el botón muestra la cuenta atrás. También se dispara con barra espaciad",
+  "fallido": false,
+  "motivo_fallo": null,
+  "primera_version_min": 12.4,
+  "copias": {
+    "10min": false,
+    "20min": true,
+    "30min": true
+  }
+}

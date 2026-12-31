@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Acuario Vivo</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#04121f;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-tap-highlight-color:transparent}
+  #tank{position:fixed;inset:0;display:block;touch-action:none;cursor:crosshair}
+
+  #panel{position:fixed;top:14px;left:14px;width:262px;z-index:10;color:#e9f7ff;
+    padding:12px 14px 13px;border-radius:16px;font-size:12.5px;user-select:none;
+    background:rgba(6,26,42,.55);border:1px solid rgba(255,255,255,.16);
+    box-shadow:0 12px 34px rgba(0,0,0,.42);backdrop-filter:blur(11px) saturate(1.25);
+    -webkit-backdrop-filter:blur(11px) saturate(1.25);
+    transition:opacity .28s ease,transform .28s ease}
+  #panel.hidden{opacity:0;transform:translateX(-118%);pointer-events:none}
+  #panel h1{margin:0 0 2px;font-size:14px;letter-spacing:.4px;display:flex;align-items:center;gap:7px}
+  #panel h1 .dot{width:9px;height:9px;border-radius:50%;background:#4fd1ff;box-shadow:0 0 10px #4fd1ff}
+  #panel .sub{opacity:.62;font-size:11px;margin:0 0 9px;line-height:1.35}
+  .row{margin:9px 0 0}
+  .row .lab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+  .row .lab b{font-weight:600;letter-spacing:.2px}
+  .row .lab span{font-variant-numeric:tabular-nums;opacity:.8;font-size:11.5px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;margin:0;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:4px;
+    background:linear-gradient(90deg,rgba(79,209,255,.85),rgba(79,209,255,.25))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-5px;
+    border-radius:50%;background:#eaf9ff;border:2px solid #4fd1ff;box-shadow:0 1px 5px rgba(0,0,0,.5)}
+  input[type=range]::-moz-range-track{height:5px;border-radius:4px;background:rgba(79,209,255,.45)}
+  input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#eaf9ff;border:2px solid #4fd1ff}
+
+  .meter{height:9px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:5px}
+  .meter>i{display:block;height:100%;width:0%;border-radius:6px;background:#39d98a;transition:width .18s linear,background .3s}
+  .btns{display:flex;gap:7px;margin-top:11px}
+  button{flex:1;font:inherit;font-size:12px;font-weight:600;color:#eaf9ff;cursor:pointer;
+    padding:8px 6px;border-radius:10px;border:1px solid rgba(255,255,255,.2);
+    background:rgba(255,255,255,.1);transition:background .18s,transform .08s}
+  button:hover{background:rgba(255,255,255,.2)}
+  button:active{transform:translateY(1px)}
+  #toggle{position:fixed;top:14px;left:14px;z-index:11;width:auto;flex:none;padding:9px 12px;
+    border-radius:12px;background:rgba(6,26,42,.6);border:1px solid rgba(255,255,255,.18);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .25s}
+  #toggle.on{opacity:1;pointer-events:auto}
+  #legend{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:8px;font-size:10.5px;opacity:.85}
+  #legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+  .foot{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12);
+    font-size:10.5px;opacity:.6;line-height:1.4}
+  @media (max-width:520px){#panel{width:calc(100vw - 28px);font-size:12px}}
+</style>
+</head>
+<body>
+<canvas id="tank"></canvas>
+
+<div id="panel">
+  <h1><span class="dot"></span> Acuario Vivo</h1>
+  <p class="sub">Haz clic (o arrastra) en el tanque para tirar comida.</p>
+
+  <div class="row">
+    <div class="lab"><b>Peces</b><span id="vFish">40</span></div>
+    <input id="sFish" type="range" min="4" max="160" step="1" value="40">
+  </div>
+
+  <div class="row">
+    <div class="lab"><b>Camarones limpiadores</b><span id="vShrimp">10</span></div>
+    <input id="sShrimp" type="range" min="0" max="40" step="1" value="10">
+  </div>
+
+  <div class="row">
+    <div class="lab"><b>Velocidad del tiempo</b><span id="vSpeed">×1.0</span></div>
+    <input id="sSpeed" type="range" min="0" max="1000" step="1" value="333">
+  </div>
+
+  <div class="row">
+    <div class="lab"><b>Suciedad del tanque</b><span id="vDirt">0%</span></div>
+    <div class="meter"><i id="mDirt"></i></div>
+  </div>
+
+  <div class="btns">
+    <button id="bDay" title="Cambiar entre día y noche (tecla D)">🌙 Noche</button>
+    <button id="bFeed" title="Tirar comida (tecla F)">🍤 Comida</button>
+    <button id="bHide" title="Ocultar panel (tecla H)">⚙</button>
+  </div>
+
+  <div id="legend"></div>
+  <div class="foot">Los camarones comen la mugre del vidrio, el suelo y el agua.<br>
+  Si ensucia más rápido de lo que limpian, el tanque se pone turbio.</div>
+</div>
+
+<button id="toggle" title="Mostrar panel">⚙ Controles</button>
+
+<script>
+"use strict";
+(function(){
+/* ============================================================
+   ACUARIO VIVO — canvas a pantalla completa, sin librerías
+   ============================================================ */
+
+/* ---------- utilidades ---------- */
+var TAU = Math.PI * 2;
+function rand(a, b){ return a + Math.random() * (b - a); }
+function randi(a, b){ return Math.floor(rand(a, b + 1)); }
+function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+function lerp(a, b, t){ return a + (b - a) * t; }
+function pick(arr){ return arr[(Math.random() * arr.length) | 0]; }
+function mixRGB(a, b, t){ return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+function rgb(c, a){
+  return a === undefined
+    ? "rgb(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + ")"
+    : "rgba(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + "," + a + ")";
+}
+function smoothstep(e0, e1, x){ var t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); }
+
+/* ---------- lienzo ---------- */
+var canvas = document.getElementById("tank");
+var ctx = canvas.getContext("2d", { alpha: false });
+var W = 0, H = 0, DPR = 1;
+
+var world = {
+  W: 0, H: 0,
+  surface: 0,   // y de la línea de agua
+  bed: 0,       // y donde empieza la grava
+  gravel: null  // pre-render de grava + rocas
+};
+
+/* ---------- estado global ---------- */
+var state = {
+  time: 0,          // tiempo de simulación (afectado por la velocidad)
+  speed: 1,         // multiplicador de velocidad
+  fishTarget: 40,
+  shrimpTarget: 10,
+  night: false,
+  nightT: 0,        // 0 = día, 1 = noche (transición animada)
+  paused: false
+};
+
+/* ---------- colecciones ---------- */
+var plants = [];
+var bubbles = [];
+var rays = [];
+var fish = [];
+var shrimp = [];
+var food = [];
+var grime = [];      // mugre: {x,y,r,type,a,seed}
+var sparkles = [];
+
+/* ============================================================
+   MAQUETACIÓN DEL MUNDO
+   ============================================================ */
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(320, window.innerWidth);
+  H = Math.max(320, window.innerHeight);
+  canvas.width  = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  canvas.style.width = W + "px";
+  canvas.style.height = H + "px";
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  world.W = W; world.H = H;
+  world.surface = Math.max(14, H * 0.035);
+  world.bed = H - clamp(H * 0.11, 46, 120);
+
+  buildGravel();
+  buildPlants();
+  buildRays();
+  buildScenery();
+  if (typeof onResizeWorld === "function") onResizeWorld();
+}
+
+/* ---------- grava y rocas (pre-render) ---------- */
+function buildGravel(){
+  var c = document.createElement("canvas");
+  c.width = Math.floor(W * DPR);
+  c.height = Math.floor(H * DPR);
+  var g = c.getContext("2d");
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  var bedY = world.bed;
+  // perfil ondulado del fondo
+  var pts = [], n = 26, i;
+  for (i = 0; i <= n; i++){
+    var x = (i / n) * W;
+    var y = bedY + Math.sin(i * 0.7) * 6 + Math.sin(i * 1.9 + 2) * 3.5;
+    pts.push([x, y]);
+  }
+  g.beginPath();
+  g.moveTo(0, H);
+  g.lineTo(0, pts[0][1]);
+  for (i = 0; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  g.lineTo(W, H);
+  g.closePath();
+  var gg = g.createLinearGradient(0, bedY - 12, 0, H);
+  gg.addColorStop(0, "#6b5a44");
+  gg.addColorStop(0.35, "#4a3d2e");
+  gg.addColorStop(1, "#221a12");
+  g.fillStyle = gg;
+  g.fill();
+
+  // granos
+  var count = Math.floor(W * H / 900);
+  for (i = 0; i < count; i++){
+    var px = Math.random() * W;
+    var py = bedY + Math.pow(Math.random(), 0.6) * (H - bedY) + 2;
+    if (py > H) continue;
+    var r = rand(1.1, 3.4);
+    var t = Math.random();
+    var col = t < 0.45 ? [124, 106, 82] : (t < 0.78 ? [92, 78, 60] : [160, 142, 112]);
+    g.fillStyle = rgb(col, rand(0.25, 0.75));
+    g.beginPath();
+    g.ellipse(px, py, r, r * rand(0.6, 0.95), rand(0, TAU), 0, TAU);
+    g.fill();
+  }
+  // highlight de la cresta
+  g.strokeStyle = "rgba(190,175,145,.28)";
+  g.lineWidth = 1.4;
+  g.beginPath();
+  g.moveTo(0, pts[0][1]);
+  for (i = 0; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  g.stroke();
+
+  world.gravel = c;
+  world.bedProfile = pts;
+}
+
+function bedYAt(x){
+  var pts = world.bedProfile;
+  if (!pts || !pts.length) return world.bed;
+  var n = pts.length - 1;
+  var f = clamp(x / world.W, 0, 1) * n;
+  var i = Math.floor(f);
+  var t = f - i;
+  var a = pts[i], b = pts[Math.min(n, i + 1)];
+  return a[1] + (b[1] - a[1]) * t;
+}
+
+/* ---------- decoración (rocas, troncos, aireador) ---------- */
+var rocks = [];
+var decor = [];
+function buildScenery(){
+  rocks.length = 0; decor.length = 0;
+  var clusters = 3;
+  for (var c = 0; c < clusters; c++){
+    var cx = W * (0.16 + 0.34 * c + rand(-0.08, 0.08));
+    var k = randi(2, 3);
+    for (var i = 0; i < k; i++){
+      rocks.push({
+        x: cx + rand(-W * 0.05, W * 0.05),
+        y: bedYAt(cx) + rand(-4, 10),
+        rx: rand(24, 62), ry: rand(14, 32),
+        rot: rand(-0.3, 0.3),
+        hue: rand(0.8, 1.15),
+        seed: Math.random() * 100
+      });
+    }
+  }
+  // aireador de burbujas
+  decor.push({ kind: "air", x: W * rand(0.72, 0.88), y: bedYAt(W * 0.8) + 6 });
+  // una maceta / cueva simple
+  decor.push({ kind: "pot", x: W * rand(0.3, 0.45), y: bedYAt(W * 0.35) + 8, r: rand(20, 30) });
+}
+
+function drawRocks(){
+  for (var i = 0; i < rocks.length; i++){
+    var r = rocks[i];
+    ctx.save();
+    ctx.translate(r.x, r.y);
+    ctx.rotate(r.rot);
+    var g = ctx.createLinearGradient(0, -r.ry, 0, r.ry);
+    g.addColorStop(0, rgb([116 * r.hue, 112 * r.hue, 104 * r.hue]));
+    g.addColorStop(1, rgb([46 * r.hue, 45 * r.hue, 44 * r.hue]));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    var n = 9;
+    for (var k = 0; k <= n; k++){
+      var a = (k / n) * TAU;
+      var wob = 1 + Math.sin(a * 3 + r.seed) * 0.14 + Math.sin(a * 5 + r.seed * 2) * 0.07;
+      var px = Math.cos(a) * r.rx * wob;
+      var py = Math.sin(a) * r.ry * wob;
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    // musgo / luz superior
+    ctx.globalAlpha = 0.20;
+    ctx.fillStyle = "#cfe8d8";
+    ctx.beginPath();
+    ctx.ellipse(-r.rx * 0.15, -r.ry * 0.45, r.rx * 0.55, r.ry * 0.34, 0, 0, TAU);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+}
+
+function drawDecor(t){
+  for (var i = 0; i < decor.length; i++){
+    var d = decor[i];
+    if (d.kind === "air"){
+      ctx.fillStyle = "rgba(30,34,38,.85)";
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(d.x - 26, d.y - 5, 52, 10, 5) : ctx.rect(d.x - 26, d.y - 5, 52, 10);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(180,200,210,.35)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    } else if (d.kind === "pot"){
+      ctx.fillStyle = "rgba(58,42,36,.9)";
+      ctx.beginPath();
+      ctx.ellipse(d.x, d.y, d.r, d.r * 0.55, 0, 0, TAU);
+      ctx.fill();
+    }
+  }
+}
+
+/* ---------- plantas ---------- */
+function buildPlants(){
+  plants.length = 0;
+  var n = clamp(Math.round(W / 120), 6, 18);
+  // racimos cerca de los bordes, como en un acuario real
+  var spots = [];
+  for (var i = 0; i < 5; i++){
+    var u = Math.random();
+    spots.push(W * (0.5 + (u < 0.5 ? -1 : 1) * Math.pow(Math.random(), 1.7) * 0.47));
+  }
+  for (i = 0; i < n; i++){
+    var type = pick(["kelp", "kelp", "grass", "broad", "bush"]);
+    var x = clamp(spots[i % spots.length] + rand(-42, 42), 8, W - 8);
+    var by = bedYAt(x) + 4;
+    var scale = rand(0.72, 1.35) * clamp(H / 760, 0.75, 1.3);
+    plants.push(makePlant(type, x, by, scale, Math.random() < 0.22));
+  }
+  plants.sort(function(a, b){ return a.layer - b.layer; });
+}
+
+function makePlant(type, x, y, scale, front){
+  var p = {
+    type: type, x: x, y: y, s: scale, front: front,
+    layer: front ? 2 : (y < world.bed + 6 ? 0 : 1),
+    ph: rand(0, TAU),
+    freq: rand(0.35, 0.7),
+    amp: rand(9, 26),
+    hue: rand(-14, 14),
+    leaves: []
+  };
+  if (type === "kelp"){
+    p.h = rand(150, 300) * scale;
+    p.segs = 12;
+    p.w = rand(9, 17) * scale;
+  } else if (type === "grass"){
+    p.h = rand(70, 150) * scale;
+    p.blades = randi(6, 11);
+    p.w = rand(3.5, 6) * scale;
+  } else if (type === "broad"){
+    p.h = rand(110, 200) * scale;
+    p.stems = randi(3, 5);
+    p.w = rand(10, 16) * scale;
+  } else { // bush
+    p.h = rand(90, 170) * scale;
+    p.blades = randi(10, 16);
+    p.w = rand(4, 7) * scale;
+  }
+  return p;
+}
+
+var _pts = [];
+function sway(i, p, t, len){
+  var k = i / len;
+  return Math.sin(t * p.freq * 2.1 + p.ph + k * 1.9) * p.amp * Math.pow(k, 1.5)
+       + Math.sin(t * p.freq * 0.7 + p.ph * 1.7) * p.amp * 0.35 * k;
+}
+
+function plantColor(p, dark){
+  var base = [46 + p.hue, 128 - p.hue * 0.4, 66];
+  if (dark) base = [base[0] * 0.55, base[1] * 0.6, base[2] * 0.6];
+  return base;
+}
+
+function drawPlant(p, t, dark){
+  var col = plantColor(p, dark);
+  var tip = [col[0] + 40, col[1] + 46, col[2] + 20];
+  var g;
+
+  if (p.type === "kelp"){
+    g = ctx.createLinearGradient(p.x, p.y, p.x, p.y - p.h);
+    g.addColorStop(0, rgb(col));
+    g.addColorStop(1, rgb(tip));
+    ctx.fillStyle = g;
+    _pts.length = 0;
+    for (var i = 0; i <= p.segs; i++) _pts.push([p.x + sway(i, p, t, p.segs), p.y - (i / p.segs) * p.h]);
+    ctx.beginPath();
+    ctx.moveTo(_pts[0][0] - p.w * 0.5, _pts[0][1]);
+    for (i = 1; i < _pts.length; i++){
+      var wgt = p.w * (1 - i / (p.segs + 1)) * (0.55 + 0.45 * Math.sin(i * 0.9 + t * 1.4));
+      ctx.lineTo(_pts[i][0] - wgt, _pts[i][1]);
+    }
+    for (i = _pts.length - 1; i >= 0; i--){
+      var wgt2 = p.w * (1 - i / (p.segs + 1)) * (0.55 + 0.45 * Math.sin(i * 0.9 + t * 1.4));
+      ctx.lineTo(_pts[i][0] + wgt2, _pts[i][1]);
+    }
+    ctx.closePath();
+    ctx.fill();
+    // hojitas
+    ctx.strokeStyle = rgb([col[0] + 20, col[1] + 30, col[2] + 10], 0.75);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (i = 0; i < _pts.length; i++) ctx.lineTo(_pts[i][0], _pts[i][1]);
+    ctx.stroke();
+
+  } else if (p.type === "grass" || p.type === "bush"){
+    ctx.strokeStyle = rgb(col);
+    ctx.lineCap = "round";
+    for (var b = 0; b < p.blades; b++){
+      var off = (b / (p.blades - 1) - 0.5) * 2;
+      var hh = p.h * (0.55 + 0.45 * Math.cos(off * 1.3));
+      ctx.lineWidth = p.w * (1 - Math.abs(off) * 0.35);
+      ctx.beginPath();
+      ctx.moveTo(p.x + off * 7, p.y);
+      for (var s = 1; s <= 6; s++){
+        var k = s / 6;
+        ctx.lineTo(
+          p.x + off * 7 + (sway(s, p, t, 6) * 0.55 + off * 26 * k),
+          p.y - hh * k
+        );
+      }
+      var lg = ctx.createLinearGradient(p.x, p.y, p.x, p.y - hh);
+      lg.addColorStop(0, rgb(col));
+      lg.addColorStop(1, rgb(tip));
+      ctx.strokeStyle = lg;
+      ctx.stroke();
+    }
+
+  } else { // broad: tallos con hojas anchas
+    for (var st = 0; st < p.stems; st++){
+      var so = (st / Math.max(1, p.stems - 1) - 0.5) * 2;
+      var sh = p.h * (0.7 + 0.3 * Math.cos(so));
+      var sx = p.x + so * 12, sy = p.y;
+      var ex = sx + sway(6, p, t, 6) * 0.7, ey = sy - sh;
+      ctx.strokeStyle = rgb([col[0] - 6, col[1] + 10, col[2] - 6]);
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(sx + so * 16, sy - sh * 0.55, ex, ey);
+      ctx.stroke();
+      for (var L = 1; L <= 4; L++){
+        var u = L / 4.6;
+        var lx = sx + (ex - sx) * u + Math.sin(u * 3 + t) * 3;
+        var ly = sy - sh * u;
+        var lw = p.w * (1.5 - u * 0.6), lh = lw * 0.46;
+        var ang = (so > 0 ? 0.5 : -0.5) + Math.sin(t * p.freq * 2 + L + p.ph) * 0.22;
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(ang * (so > 0 ? 1 : -1));
+        var bg = ctx.createLinearGradient(-lw, 0, lw, 0);
+        bg.addColorStop(0, rgb(col));
+        bg.addColorStop(1, rgb(tip));
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, lw, lh, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+}
+
+/* ---------- rayos de luz ---------- */
+function buildRays(){
+  rays.length = 0;
+  var n = clamp(Math.round(W / 210), 4, 9);
+  for (var i = 0; i < n; i++){
+    rays.push({
+      x: (i + rand(0.15, 0.85)) / n,
+      w: rand(28, 92),
+      skew: rand(-140, 140),
+      ph: rand(0, TAU),
+      sp: rand(0.12, 0.34),
+      drift: rand(10, 46)
+    });
+  }
+}
+
+function drawRays(t, nightT){
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  var topA = lerp(0.115, 0.055, nightT);
+  var colA = nightT > 0.5 ? [120, 170, 255] : [215, 245, 235];
+  for (var i = 0; i < rays.length; i++){
+    var r = rays[i];
+    var pulse = 0.55 + 0.45 * Math.sin(t * r.sp + r.ph);
+    var x = r.x * W + Math.sin(t * r.sp * 0.8 + r.ph) * r.drift;
+    var a = topA * pulse * (nightT > 0.5 ? 0.85 : 1);
+    var y0 = world.surface - 6, y1 = H * 0.94;
+    var g = ctx.createLinearGradient(x, y0, x + r.skew, y1);
+    g.addColorStop(0, rgb(colA, a));
+    g.addColorStop(0.45, rgb(colA, a * 0.5));
+    g.addColorStop(1, rgb(colA, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x - r.w * 0.32, y0);
+    ctx.lineTo(x + r.w * 0.32, y0);
+    ctx.lineTo(x + r.skew + r.w, y1);
+    ctx.lineTo(x + r.skew - r.w, y1);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------- cáusticas sobre la grava ---------- */
+function drawCaustics(t, nightT){
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  var a = lerp(0.10, 0.035, nightT);
+  ctx.strokeStyle = nightT > 0.5 ? "rgba(150,190,255," + a + ")" : "rgba(220,255,240," + a + ")";
+  ctx.lineWidth = 2.2;
+  var n = clamp(Math.round(W / 60), 8, 26);
+  for (var i = 0; i < n; i++){
+    var x = (i / n) * W + Math.sin(t * 0.5 + i) * 18;
+    var y = bedYAt(x) + 6 + Math.sin(t * 0.8 + i * 1.7) * 3;
+    var w = 22 + Math.sin(t * 1.3 + i * 2.1) * 12;
+    ctx.beginPath();
+    ctx.ellipse(x, y, Math.abs(w), 3.2, 0, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------- burbujas ---------- */
+function spawnBubble(x, y, r){
+  if (bubbles.length > 150) return;
+  bubbles.push({
+    x: x, y: y,
+    r: r || rand(1.6, 5.2),
+    vy: -rand(26, 62),
+    ph: rand(0, TAU),
+    wob: rand(5, 16),
+    a: rand(0.25, 0.6)
+  });
+}
+
+function updateBubbles(dt, t){
+  // fuente del aireador
+  if (decor.length && Math.random() < dt * 22){
+    var d = decor[0];
+    if (d.kind === "air") spawnBubble(d.x + rand(-22, 22), d.y - 4, rand(1.4, 4.4));
+  }
+  if (Math.random() < dt * 3) spawnBubble(rand(10, W - 10), world.bed + rand(-4, 8), rand(1.2, 3));
+
+  for (var i = bubbles.length - 1; i >= 0; i--){
+    var b = bubbles[i];
+    b.y += b.vy * dt;
+    b.vy = Math.max(b.vy - 12 * dt, -95);
+    b.x += Math.sin(t * 2.2 + b.ph) * b.wob * dt;
+    b.r += dt * 0.5;
+    if (b.y - b.r <= world.surface + 2){
+      // reventón: pequeña onda
+      bubbles.splice(i, 1);
+      if (Math.random() < 0.35) ripple(b.x, world.surface + 2, b.r * 3);
+    }
+  }
+}
+
+function drawBubbles(){
+  ctx.save();
+  for (var i = 0; i < bubbles.length; i++){
+    var b = bubbles[i];
+    var g = ctx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.35, b.r * 0.1, b.x, b.y, b.r);
+    g.addColorStop(0, "rgba(255,255,255," + (b.a * 0.75) + ")");
+    g.addColorStop(0.6, "rgba(200,235,255," + (b.a * 0.16) + ")");
+    g.addColorStop(1, "rgba(255,255,255," + (b.a * 0.42) + ")");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255," + (b.a * 0.5) + ")";
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0.6, 2.1);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------- ondas en la superficie ---------- */
+var ripples = [];
+function ripple(x, y, r){
+  if (ripples.length > 40) return;
+  ripples.push({ x: x, y: y, r: r || 4, a: 0.5 });
+}
+function updateRipples(dt){
+  for (var i = ripples.length - 1; i >= 0; i--){
+    var p = ripples[i];
+    p.r += 42 * dt;
+    p.a -= 0.9 * dt;
+    if (p.a <= 0) ripples.splice(i, 1);
+  }
+}
+function drawRipples(){
+  ctx.save();
+  ctx.strokeStyle = "rgba(220,245,255,.5)";
+  for (var i = 0; i < ripples.length; i++){
+    var p = ripples[i];
+    ctx.globalAlpha = clamp(p.a, 0, 1) * 0.7;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, p.r, p.r * 0.28, 0, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------- fondo / agua ---------- */
+var DAY = { top: [46, 178, 205], mid: [16, 118, 158], bot: [6, 52, 78] };
+var NIGHT = { top: [16, 56, 92], mid: [9, 38, 68], bot: [3, 17, 32] };
+
+function drawWater(t, nightT){
+  var top = mixRGB(DAY.top, NIGHT.top, nightT);
+  var mid = mixRGB(DAY.mid, NIGHT.mid, nightT);
+  var bot = mixRGB(DAY.bot, NIGHT.bot, nightT);
+  var g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, rgb(top));
+  g.addColorStop(0.55, rgb(mid));
+  g.addColorStop(1, rgb(bot));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // resplandor superior (sol o luna)
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  var gx = W * (nightT > 0.5 ? 0.68 : 0.5);
+  var rg = ctx.createRadialGradient(gx, -H * 0.12, 10, gx, -H * 0.12, H * 0.85);
+  var gc = nightT > 0.5 ? [110, 160, 240] : [255, 246, 205];
+  rg.addColorStop(0, rgb(gc, lerp(0.42, 0.20, nightT)));
+  rg.addColorStop(1, rgb(gc, 0));
+  ctx.fillStyle = rg;
+  ctx.fillRect(0, 0, W, H * 0.8);
+  ctx.restore();
+
+  // pared trasera lejana
+  ctx.fillStyle = rgb(mixRGB([10, 70, 96], [4, 20, 38], nightT), 0.35);
+  ctx.fillRect(0, world.surface, W, world.bed - world.surface);
+}
+
+function drawSurface(t, nightT){
+  var y = world.surface;
+  ctx.save();
+  var g = ctx.createLinearGradient(0, 0, 0, y + 26);
+  var c = nightT > 0.5 ? [120, 170, 230] : [225, 250, 255];
+  g.addColorStop(0, rgb(c, 0.55));
+  g.addColorStop(1, rgb(c, 0));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, y + 26);
+
+  ctx.strokeStyle = rgb(c, 0.5);
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (var x = 0; x <= W; x += 8){
+    var yy = y + Math.sin(x * 0.021 + t * 1.5) * 2.6 + Math.sin(x * 0.007 - t * 0.9) * 3.4;
+    if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+  }
+  ctx.stroke();
+
+  // destellos que corren por la superficie
+  ctx.globalCompositeOperation = "lighter";
+  for (var i = 0; i < 7; i++){
+    var sx = ((t * (18 + i * 7) + i * 260) % (W + 260)) - 130;
+    var sy = y + 4 + Math.sin(t * 2 + i) * 3;
+    var sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, 60);
+    sg.addColorStop(0, rgb(c, 0.20));
+    sg.addColorStop(1, rgb(c, 0));
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, 60, 9, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawVignette(nightT){
+  ctx.save();
+  var g = ctx.createRadialGradient(W * 0.5, H * 0.45, Math.min(W, H) * 0.28, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
+  g.addColorStop(0, "rgba(0,0,0,0)");
+  g.addColorStop(1, "rgba(0,0,0," + lerp(0.42, 0.62, nightT) + ")");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  // borde del cristal
+  ctx.strokeStyle = "rgba(255,255,255,.07)";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(4, 4, W - 8, H - 8);
+  ctx.restore();
+}
+
+/* ---------- chispas bioluminiscentes (noche) ---------- */
+function updateSparkles(dt, nightT){
+  if (nightT > 0.35 && sparkles.length < 46 && Math.random() < dt * 26 * nightT){
+    sparkles.push({ x: rand(0, W), y: rand(world.surface + 10, world.bed), r: rand(0.8, 2.4), a: 0, life: rand(1.6, 4) });
+  }
+  for (var i = sparkles.length - 1; i >= 0; i--){
+    var s = sparkles[i];
+    s.life -= dt;
+    s.y -= dt * 6;
+    s.a = Math.sin(clamp(1 - s.life / 4, 0, 1) * Math.PI) * 0.9;
+    if (s.life <= 0) sparkles.splice(i, 1);
+  }
+}
+function drawSparkles(){
+  if (!sparkles.length) return;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  for (var i = 0; i < sparkles.length; i++){
+    var s = sparkles[i];
+    ctx.fillStyle = "rgba(150,235,255," + (s.a * 0.55) + ")";
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------- bucle principal ---------- */
+var lastT = 0;
+function frame(now){
+  var dtReal = lastT ? (now - lastT) / 1000 : 0.016;
+  lastT = now;
+  dtReal = clamp(dtReal, 0, 0.05);
+  var dt = state.paused ? 0 : dtReal * state.speed;
+  state.time += dt;
+  var t = state.time;
+
+  // transición día / noche
+  var target = state.night ? 1 : 0;
+  state.nightT += (target - state.nightT) * clamp(dtReal * 1.6, 0, 1);
+
+  render(t);
+  requestAnimationFrame(frame);
+}
+
+function render(t){
+  var nt = state.nightT;
+  drawWater(t, nt);
+  drawRays(t, nt);
+
+  // plantas del fondo
+  var i;
+  for (i = 0; i < plants.length; i++) if (!plants[i].front && plants[i].layer === 0) drawPlant(plants[i], t, nt > 0.6);
+
+  if (world.gravel) ctx.drawImage(world.gravel, 0, 0, W, H);
+  drawDecor(t);
+  drawRocks();
+  drawCaustics(t, nt);
+
+  for (i = 0; i < plants.length; i++) if (!plants[i].front && plants[i].layer === 1) drawPlant(plants[i], t, nt > 0.6);
+
+  drawSparkles();
+  drawBubbles();
+  drawRipples();
+  drawSurface(t, nt);
+  drawVignette(nt);
+}
+
+window.addEventListener("resize", resize);
+resize();
+requestAnimationFrame(frame);
+
+/* ==FISH== */
+/* ==FOOD== */
+/* ==SHRIMP== */
+/* ==UI== */
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+{
+  "modelo": "qwen4-q4-unsloth",
+  "reto": "reto3-hexagono",
+  "nombre_reto": "Pelotas en un hexagono",
+  "configuracion": "manual3800-sin-mtp",
+  "esfuerzo": "xhigh",
+  "sin_actividad": false,
+  "tiempo_total_s": 2795.3,
+  "tokens_escritos": 59142,
+  "segundos_escribiendo": 2349.4,
+  "velocidad_tok_s": 25.17,
+  "tokens_leidos": 41203,
+  "gpu_uso_promedio": 87.7,
+  "vram_max_mib": 7738.0,
+  "temp_max_c": 66.0,
+  "capas_gpu": "42/42",
+  "contexto": 131072,
+  "termino": true,
+  "se_acabo_el_tiempo": false,
+  "creo_index": true,
+  "falla_servidor": false,
+  "codigo_salida": 0,
+  "turnos": 30,
+  "resultado_agente": "success",
+  "herramientas": {
+    "Bash": 11,
+    "Write": 2,
+    "Read": 6,
+    "Edit": 9,
+    "Grep": 1
+  },
+  "texto_final": "Listo. `C:\\AI\\trabajo-agente\\7774d96c\\index.html` — un solo archivo, sin dependencias ni red.\n\n## Cómo está resuelto cada punto\n\n**Física (solver de impulsos secuenciales, 4 subpasos × 4 iteraciones por fotograma):**\n- **Gravedad en espacio de pantalla**: se aplica sólo a `vy`, nunca rota con el hexágono. El hexágono es puramente geométrico.\n- **Paredes móviles con velocidad propia**: cada contacto calcula `v_pared = ω × (p − centro)` y trabaja con la velocidad *relativa*. Así la pared empuja (impulso normal con la velocidad de la pared incluida) y arrastra (fricción de Coulomb limitada por `μ·jn`, μ=0.45). El resultado es el efecto rueda de hámster: las pelotas suben por la pared, se sueltan y vuelven a caer.\n- **Sin traslapes**: separación posicional ponderada por masa + impulso de velocidad con masa ∝ r². Al ser 16 pasadas por fotograma, las pilas del fondo se separan y se empujan en vez de apilarse una dentro de otra.\n- **Sin escapes**: doble red de seguridad — subpasos adaptativos (nadie recorre más de ~7 px por subpaso, evita atravesar paredes) y `hardContain()`, que detecta centros fuera del hexágono y los proyecta de vuelta.\n- **Pérdida de energía**: restitución < 1 en cada choque, más un umbral de reposo (40 px/s) que vuelve inelásticos los contactos lentos. Esto elimina el jitter de las pilas sin afectar el rebote visible.\n\n**Interfaz:** panel inferior con giro (−3 a 3 rad/s, reversible), gravedad (0–3200), cantidad (1–400) y rebote (0–1, de casi nada a elástico per",
+  "fallido": false,
+  "motivo_fallo": null,
+  "primera_version_min": 21.4,
+  "copias": {
+    "10min": false,
+    "20min": false,
+    "30min": true
+  }
+}

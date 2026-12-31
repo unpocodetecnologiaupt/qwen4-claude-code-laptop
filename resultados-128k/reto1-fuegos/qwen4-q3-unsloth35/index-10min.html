@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Fuegos artificiales sobre la ciudad</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;background:#05070f;overflow:hidden}
+  body{-webkit-user-select:none;user-select:none;font-family:system-ui,"Segoe UI",Roboto,sans-serif}
+  #c{display:block;width:100vw;height:100vh;cursor:crosshair;touch-action:none}
+  #ui{position:fixed;right:18px;bottom:18px;display:flex;gap:10px;align-items:center;z-index:5}
+  #hint{position:fixed;left:18px;bottom:22px;color:#93a4c8;font-size:13px;
+        text-shadow:0 1px 3px #000;opacity:.85;pointer-events:none;z-index:5}
+  button{
+    font:600 14px/1 system-ui,"Segoe UI",sans-serif;letter-spacing:.3px;
+    color:#ffe9c9;background:linear-gradient(#3a2440,#241629);
+    border:1px solid #7a5a86;border-radius:999px;padding:12px 20px;cursor:pointer;
+    box-shadow:0 0 18px rgba(255,150,80,.18),inset 0 1px 0 rgba(255,255,255,.12);
+    transition:transform .08s ease, box-shadow .2s ease, filter .2s ease;
+  }
+  button:hover{filter:brightness(1.18);box-shadow:0 0 26px rgba(255,170,90,.35)}
+  button:active{transform:translateY(1px) scale(.98)}
+  button[disabled]{opacity:.45;cursor:default;filter:grayscale(.5)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint">Haz clic en el cielo para lanzar un cohete</div>
+<div id="ui"><button id="finale">🎆 Gran final</button></div>
+<script>
+"use strict";
+(function(){
+
+// ---------------------------------------------------------------- canvas
+const cvs = document.getElementById('c');
+const ctx = cvs.getContext('2d', {alpha:false});
+let W = 0, H = 0, DPR = 1;
+let HORIZON = 0;            // y de la línea de agua
+const PAD = 12;             // margen extra del lienzo de la ciudad (para el temblor)
+let cityCanvas = null;      // pre-render de la ciudad (para reflejo y para dibujar)
+
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cvs.width  = Math.floor(W * DPR);
+  cvs.height = Math.floor(H * DPR);
+  cvs.style.width = W + 'px'; cvs.style.height = H + 'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  HORIZON = Math.round(H * 0.70);
+  buildCity();
+}
+
+// ---------------------------------------------------------------- utils
+const rand  = (a,b)=> a + Math.random()*(b-a);
+const randI = (a,b)=> Math.floor(rand(a,b+1));
+const pick  = arr => arr[Math.floor(Math.random()*arr.length)];
+const clamp = (v,a,b)=> v<a?a:(v>b?b:v);
+const TAU = Math.PI*2;
+
+function hsl(h,s,l,a){ return 'hsla('+h+','+s+'%,'+l+'%,'+(a===undefined?1:a)+')'; }
+
+// paletas de color de explosión
+const PALETTES = [
+  [0, 20, 45],            // rojo -> naranja
+  [35, 50, 60],           // dorado
+  [190, 200, 210],        // cian / azul
+  [270, 285, 300],        // violeta
+  [120, 140, 160],        // verde
+  [320, 335, 350],        // rosa
+  [200, 260, 320],        // mixto frío
+  [45, 200, 330],         // mixto cálido/frío
+];
+
+// ---------------------------------------------------------------- ciudad
+function buildCity(){
+  const cw = Math.max(1, Math.ceil(W)), ch = Math.max(1, HORIZON);
+  cityCanvas = document.createElement('canvas');
+  cityCanvas.width  = Math.max(1, Math.round(cw*DPR));
+  cityCanvas.height = Math.max(1, Math.round(ch*DPR));
+  const g = cityCanvas.getContext('2d');
+  g.setTransform(DPR,0,0,DPR,0,0);
+  g.clearRect(0,0,cw,ch);
+
+  // silueta lejana (más clara, azulada)
+  drawSkyline(g, cw, ch, {minH:0.10, maxH:0.34, color:'#101a30', win:0.10, lit:'#43507a', seed:1});
+  // silueta cercana
+  drawSkyline(g, cw, ch, {minH:0.16, maxH:0.52, color:'#05070f', win:0.22, lit:'#ffd08a', seed:2});
+
+  // brillo tenue en la línea de costa
+  const gl = g.createLinearGradient(0, ch-6, 0, ch);
+  gl.addColorStop(0,'rgba(120,150,200,0)');
+  gl.addColorStop(1,'rgba(150,180,230,0.10)');
+  g.fillStyle = gl; g.fillRect(0, ch-6, cw, 6);
+}
+
+// generador determinista simple
+function rng(seed){ let s = seed*9301+49297; return function(){ s = (s*9301+49297)%233280; return s/233280; }; }
+
+function drawSkyline(g, cw, ch, o){
+  const r = rng(o.seed);
+  let x = -20;
+  const rects = [];
+  while (x < cw + 20){
+    const w = 26 + r()*70;
+    const h = ch * (o.minH + r()*(o.maxH-o.minH));
+    const top = ch - h;
+    rects.push({x, w, h, top});
+    x += w + r()*10 - 2;
+  }
+  // cuerpos
+  for (const b of rects){
+    g.fillStyle = o.color;
+    g.fillRect(b.x, b.top, b.w, b.h);
+    // antenas / tejados
+    if (r() < 0.25){
+      const aw = 2 + r()*3;
+      g.fillRect(b.x + b.w*0.5 - aw/2, b.top - 8 - r()*18, aw, 26);
+    }
+  }
+  // ventanas
+  const step = 9;
+  for (const b of rects){
+    for (let wy = b.top + 6; wy < ch - 5; wy += step){
+      for (let wx = b.x + 4; wx < b.x + b.w - 5; wx += step){
+        if (r() < o.win){
+          const a = 0.35 + r()*0.65;
+          g.fillStyle = o.lit;
+          g.globalAlpha = a;
+          g.fillRect(wx, wy, 3.2, 4.2);
+        }
+      }
+    }
+    g.globalAlpha = 1;
+  }
+  // luz de explosiones: se aplicará en tiempo real con luz global
+}
+
+// ---------------------------------------------------------------- escena estática (cielo, estrellas, luna)
+let stars = [];
+function buildStars(){
+  stars = [];
+  const n = Math.round((W*H)/9000);
+  for (let i=0;i<n;i++){
+    stars.push({x:Math.random()*W, y:Math.random()*HORIZON*0.98, r:Math.random()*1.2+0.3,
+                p:Math.random()*TAU, s:0.4+Math.random()*1.6});
+  }
+}
+
+let skyGrad = null;
+function buildSky(){
+  skyGrad = ctx.createLinearGradient(0,0,0,HORIZON);
+  skyGrad.addColorStop(0.00,'#03040c');
+  skyGrad.addColorStop(0.45,'#080c22');
+  skyGrad.addColorStop(0.78,'#131a3d');
+  skyGrad.addColorStop(1.00,'#2b2350');
+}
+
+function drawSky(t){
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0,0,W,HORIZON+1);
+
+  // estrellas
+  for (let i=0;i<stars.length;i++){
+    const s = stars[i];
+    const tw = 0.55 + 0.45*Math.sin(t*0.001*s.s + s.p);
+    ctx.globalAlpha = tw * 0.9;
+    ctx.fillStyle = '#dfe8ff';
+    ctx.fillRect(s.x, s.y, s.r, s.r);
+  }
+  ctx.globalAlpha = 1;
+
+  // luna
+  const mx = W*0.82, my = H*0.14, mr = Math.max(16, Math.min(W,H)*0.028);
+  const mg = ctx.createRadialGradient(mx,my,mr*0.5,mx,my,mr*7);
+  mg.addColorStop(0,'rgba(220,230,255,0.30)');
+  mg.addColorStop(0.25,'rgba(160,180,240,0.10)');
+  mg.addColorStop(1,'rgba(120,140,220,0)');
+  ctx.fillStyle = mg;
+  ctx.beginPath(); ctx.arc(mx,my,mr*7,0,TAU); ctx.fill();
+  ctx.fillStyle = '#e8eeff';
+  ctx.beginPath(); ctx.arc(mx,my,mr,0,TAU); ctx.fill();
+  ctx.fillStyle = '#0b1024';
+  ctx.beginPath(); ctx.arc(mx - mr*0.42, my - mr*0.20, mr*0.94, 0, TAU); ctx.fill();
+
+  // resplandor de la ciudad sobre el horizonte
+  const cg = ctx.createLinearGradient(0,HORIZON-H*0.30,0,HORIZON);
+  cg.addColorStop(0,'rgba(255,140,60,0)');
+  cg.addColorStop(1,'rgba(255,150,70,0.13)');
+  ctx.fillStyle = cg;
+  ctx.fillRect(0,HORIZON-H*0.30,W,H*0.30);
+}
+
+// ---------------------------------------------------------------- agua
+function drawWater(t, flash){
+  // fondo del agua
+  const wg = ctx.createLinearGradient(0,HORIZON,0,H);
+  wg.addColorStop(0,'#0a1330');
+  wg.addColorStop(0.35,'#060c20');
+  wg.addColorStop(1,'#02040c');
+  ctx.fillStyle = wg;
+  ctx.fillRect(0,HORIZON,W,H-HORIZON);
+
+  // reflejo de la ciudad + explosiones: dibujamos el "mundo" volteado
+  // el llamador recorta y voltea; se hace con transform directamente aquí
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0,HORIZON,W,H-HORIZON);
+  ctx.clip();
+  ctx.translate(0, 2*HORIZON);
+  ctx.scale(1,-1);
+  ctx.globalAlpha = 0.30;
+  ctx.drawImage(cityCanvas, 0, 0, W, HORIZON);
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // olas / brillo
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0,HORIZON,W,H-HORIZON); ctx.clip();
+  for (let i=0;i<40;i++){
+    const p = i/40;
+    const y = HORIZON + p*p*(H-HORIZON);
+    const amp = 1 + p*6;
+    const off = Math.sin(t*0.0006 + i*0.7)*20;
+    ctx.globalAlpha = 0.05 + 0.05*(1-p);
+    ctx.fillStyle = '#8fb3ff';
+    ctx.fillRect(off - 40, y, W+80, amp*0.35);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // destello de explosiones sobre el agua
+  if (flash > 0.01){
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0,HORIZON,W,H-HORIZON); ctx.clip();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = flash*0.10;
+    ctx.fillStyle = '#ffd9a8';
+    ctx.fillRect(0,HORIZON,W,H-HORIZON);
+    ctx.restore();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+  }
+
+  // línea de horizonte
+  ctx.fillStyle = 'rgba(140,170,225,0.18)';
+  ctx.fillRect(0,HORIZON-1,W,1.5);
+}
+
+// ---------------------------------------------------------------- partículas
+const sparks = [];   // chispas de explosión
+const MAX_SPARKS = 6000;
+
+function addSpark(x,y,vx,vy,hue,life,size,opts){
+  if (sparks.length >= MAX_SPARKS) return;
+  opts = opts || {};
+  sparks.push({
+    x, y, vx, vy, hue,
+    life, max: life,
+    size: size || 2,
+    drag: opts.drag===undefined ? 0.985 : opts.drag,
+    grav: opts.grav===undefined ? 0.055 : opts.grav,
+    flicker: opts.flicker===undefined ? 0.75 : opts.flicker,
+    trail: opts.trail || 0,       // longitud de estela
+    px:x, py:y,
+    twinkle: opts.twinkle ? Math.random()*TAU : -1,
+    streak: !!opts.streak
+  });
+}
+
+function updateSparks(dt){
+  for (let i=sparks.length-1;i>=0;i--){
+    const p = sparks[i];
+    p.px = p.x; p.py = p.y;
+    p.vy += p.grav*dt;
+    const d = Math.pow(p.drag, dt);
+    p.vx *= d; p.vy *= d;
+    p.x += p.vx*dt; p.y += p.vy*dt;
+    p.life -= dt;
+    if (p.life <= 0 || p.y > H+40){ sparks.splice(i,1); }
+  }
+}
+
+function drawSparks(){
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i=0;i<sparks.length;i++){
+    const p = sparks[i];
+    const k = p.life / p.max;                 // 1 -> 0
+    let a = k;
+    if (p.twinkle >= 0){ a *= 0.45 + 0.55*Math.abs(Math.sin(p.life*0.35 + p.twinkle)); }
+    a *= 0.85 + 0.15*Math.sin(p.life*0.9 + i);
+    if (a <= 0.02) continue;
+    const light = 45 + 40*k;                  // se apagan -> más oscuros
+    const sat = 100 - 25*(1-k);
+    ctx.fillStyle = hsl(p.hue, sat, light, clamp(a,0,1));
+    const s = p.size * (0.35 + 0.65*k);
+    if (p.streak){
+      ctx.strokeStyle = hsl(p.hue, sat, light, clamp(a*0.6,0,1));
+      ctx.lineWidth = Math.max(1, s*0.9);
+      ctx.beginPath();
+      ctx.moveTo(p.px,p.py); ctx.lineTo(p.x,p.y);
+      ctx.stroke();
+    } else {
+      ctx.fillRect(p.x - s*0.5, p.y - s*0.5, s, s);
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+// ---------------------------------------------------------------- cohetes
+const rockets = [];
+
+function launchRocket(tx, ty, opts){
+  opts = opts || {};
+  // origen aleatorio en la franja inferior
+  const ox = opts.ox!==undefined ? opts.ox : rand(W*0.06, W*0.94);
+  const oy = H - rand(4, 26);
+
+  let dx = tx - ox, dy = ty - oy;
+  // dy es negativo (hacia arriba). Limitamos la inclinación a 45° respecto a la vertical:
+  // |dx| <= |dy|
+  const maxDx = Math.abs(dy);
+  if (Math.abs(dx) > maxDx) dx = Math.sign(dx) * maxDx * 0.999;
+
+  const dist = Math.hypot(dx, dy);
+  const speed = opts.speed || clamp(dist * 0.011, 6.2, 12.5);   // px por "frame" base
+  const ang = Math.atan2(dy, dx);
+  const v = speed * 1.55;
+
+  const r = {
+    x: ox, y: oy,
+    vx: Math.cos(ang)*v, vy: Math.sin(ang)*v,
+    hue: opts.hue!==undefined ? opts.hue : pick(PALETTES)[0],
+    shell: opts.shell || pick(['peony','chrys','willow','ring','palm','crackle','crossette','doublering']),
+    targetY: Math.min(ty, oy - 60),
+    fuse: opts.fuse || rand(0, TAU),
+    wobble: rand(0.010, 0.028),
+    size: opts.size || rand(0.85, 1.25),
+    boost: rand(0.052, 0.062)
+  };
+  rockets.push(r);
+  // fogonazo en el lanzamiento
+  for (let i=0;i<10;i++){
+    addSpark(ox, oy, rand(-1.2,1.2), rand(-2.2,-0.2), 30+Math.random()*20, rand(12,26), 2, {grav:0.03, drag:0.94});
+  }
+  return r;
+}
+
+function updateRockets(dt){
+  for (let i=rockets.length-1;i>=0;i--){
+    const r = rockets[i];
+    const py = r.y, px = r.x;
+    r.vy += r.boost*dt;                 // el cohete sigue subiendo (ligero empujón)
+    r.x += r.vx*dt;
+    r.y += r.vy*dt;
+    r.fuse += dt*0.6;
+
+    // estela: chispas que caen detrás
+    for (let k=0;k<2;k++){
+      addSpark(r.x + rand(-1.4,1.4), r.y + rand(-1,2),
+               -r.vx*0.06 + rand(-0.5,0.5), -r.vy*0.06 + rand(0.2,1.1),
+               28 + Math.random()*22, rand(14,30), rand(1.4,2.6),
+               {grav:0.035, drag:0.955, streak:true});
+    }
+    // humo ocasional
+    if (Math.random()<0.35){
+      addSpark(r.x, r.y+2, rand(-0.3,0.3), rand(0.1,0.5), 220, rand(26,46), rand(2,4), {grav:0.005, drag:0.97});
+    }
+
+    const off = r.y > H+10 || r.x < -60 || r.x > W+60;
+    if (off){ rockets.splice(i,1); continue; }
+
+    // ¿alcanzó el punto objetivo? (interpolamos para no pasarnos)
+    if (py > r.targetY && r.y <= r.targetY){
+      const t = (py - r.targetY) / Math.max(0.0001, py - r.y);
+      explode(px + (r.x-px)*t, r.targetY, r);
+      rockets.splice(i,1);
+      continue;
+    }
+    // se está apagando antes de llegar (por seguridad)
+    if (r.vy > -1.2){
+      explode(r.x, r.y, r);
+      rockets.splice(i,1);
+    }
+  }
+}
+
+function drawRockets(){
+  ctx.globalCompositeOperation = 'lighter';
+  for (const r of rockets){
+    const g = ctx.createRadialGradient(r.x,r.y,0,r.x,r.y,14*r.size);
+    g.addColorStop(0,'rgba(255,240,200,0.95)');
+    g.addColorStop(0.35,'rgba(255,170,80,0.45)');
+    g.addColorStop(1,'rgba(255,120,40,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(r.x,r.y,14*r.size,0,TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,240,0.95)';
+    ctx.fillRect(r.x-1.2, r.y-1.2, 2.4, 2.4);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+// ---------------------------------------------------------------- explosiones
+const flashes = [];   // {x,y,r,life,max,hue}
+
+function explode(x, y, r){
+  const shell = r.shell;
+  const P = pick(PALETTES);
+  const base = P[0];
+  const S = r.size;
+  const power = (shell==='chrys'||shell==='willow') ? 1.25 : 1;
+
+  flashes.push({x,y,r:60*S*power, life:22, max:22, hue:base});
+  shake = Math.min(9, shake + 3.5*S);
+
+  switch(shell){
+    case 'ring':      shellRing(x,y,base,S,P); break;
+    case 'doublering':shellRing(x,y,base,S,P); shellRing(x,y,P[2]||base,S*0.62,P,true); break;
+    case 'palm':      shellPalm(x,y,base,S,P); break;
+    case 'willow':    shellWillow(x,y,base,S,P); break;
+    case 'chrys':     shellChrys(x,y,base,S,P); break;
+    case 'crackle':   shellCrackle(x,y,base,S,P); break;
+    case 'crossette': shellCrossette(x,y,base,S,P); break;
+    default:          shellPeony(x,y,base,S,P); break;
+  }
+}
+
+function shellPeony(x,y,base,S,P){
+  const n = Math.round(rand(90,140)*S);
+  const spd = rand(4.2,6.2)*S;
+  for (let i=0;i<n;i++){
+    const a = Math.random()*TAU, z = Math.cbrt(Math.random());
+    const spd2 = spd*z;
+    const hue = pick(P) + rand(-10,10);
+    addSpark(x,y,Math.cos(a)*spd2, Math.sin(a)*spd2, hue, rand(45,85), rand(1.8,3.4),
+             {drag:0.965, grav:0.05, streak:true});
+  }
+  // centro brillante
+  for (let i=0;i<26;i++){
+    const a = Math.random()*TAU, spd = rand(0.4,2.2);
+    addSpark(x,y,Math.cos(a)*spd,Math.sin(a)*spd, 45+Math.random()*15, rand(20,34), 2, {grav:0.02,drag:0.93});
+  }
+}
+
+function shellChrys(x,y,base,S,P){
+  const n = Math.round(rand(150,220)*S);
+  const spd = rand(5.4,7.4)*S;
+  for (let i=0;i<n;i++){
+    const a = (i/n)*TAU + rand(-0.05,0.05);
+    const s2 = spd*rand(0.9,1.06);
+    addSpark(x,y,Math.cos(a)*s2,Math.sin(a)*s2, pick(P)+rand(-8,8), rand(60,105), rand(2,3.4),
+             {drag:0.972, grav:0.045, streak:true, flicker:0.4});
+  }
+  for (let i=0;i<40;i++){
+    const a = Math.random()*TAU, s = rand(0.5,3)*S;
+    addSpark(x,y,Math.cos(a)*s,Math.sin(a)*s, 40, rand(18,30), 2.2, {grav:0.02,drag:0.92});
+  }
+}
+
+function shellWillow(x,y,base,S,P){
+  const n = Math.round(rand(80,120)*S);
+  const spd = rand(3.0,4.6)*S;
+  for (let i=0;i<n;i++){
+    const a = (i/n)*TAU + rand(-0.08,0.08);
+    const s2 = spd*rand(0.7,1.05);
+    addSpark(x,y,Math.cos(a)*s2, Math.sin(a)*s2*0.9, pick(P)+rand(-10,10), rand(110,175), rand(2.2,3.6),
+             {drag:0.985, grav:0.055, streak:true, twinkle:Math.random()*TAU});
+  }
+}
+
+function shellRing(x,y,base,S,P,inner){
+  const n = Math.round((inner?70:120)*S);
+  const spd = (inner? rand(2.2,3.0) : rand(4.6,5.6))*S;
+  // plano inclinado: el anillo se ve como elipse
+  const tilt = rand(0.35,0.75), rot = rand(0,TAU);
+  const cr = Math.cos(rot), sr = Math.sin(rot);
+  for (let i=0;i<n;i++){
+    const a = (i/n)*TAU;
+    let vx = Math.cos(a)*spd, vy = Math.sin(a)*spd*tilt;
+    const rx = vx*cr - vy*sr, ry = vx*sr + vy*cr;
+    addSpark(x,y,rx,ry, pick(P)+rand(-6,6), rand(55,90), rand(2,3.2),
+             {drag:0.975, grav:0.04, streak:true});
+  }
+}
+
+function shellPalm(x,y,base,S,P){
+  const arms = randI(7,11);
+  for (let k=0;k<arms;k++){
+    const a = (k/arms)*TAU + rand(-0.1,0.1);
+    const spd = rand(4.5,6.0)*S;
+    const hue = pick(P);
+    for (let i=0;i<14;i++){
+      const t = i/14;
+      const s = spd*(0.45+t*0.6);
+      addSpark(x + Math.cos(a)*t*6, y + Math.sin(a)*t*6,
+               Math.cos(a)*s + rand(-0.25,0.25), Math.sin(a)*s + rand(-0.25,0.25),
+               hue+rand(-8,8), rand(75,120), rand(2.4,3.8),
+               {drag:0.982, grav:0.05, streak:true, twinkle:Math.random()*TAU});
+    }
+  }
+}
+
+function shellCrackle(x,y,base,S,P){
+  const n = Math.round(rand(110,160)*S);
+  for (let i=0;i<n;i++){
+    const a = Math.random()*TAU, s = rand(1.0,6.0)*S*Math.cbrt(Math.random());
+    addSpark(x,y,Math.cos(a)*s,Math.sin(a)*s, 45+Math.random()*20, rand(35,60), rand(1.4,2.6),
+             {drag:0.94, grav:0.06, streak:true, twinkle:Math.random()*TAU});
+  }
+  const n2 = Math.round(rand(50,80)*S);
+  for (let i=0;i<n2;i++){
+    const a = Math.random()*TAU, s = rand(2.0,4.0)*S;
+    addSpark(x,y,Math.cos(a)*s,Math.sin(a)*s, pick(P), rand(60,95), 2.2,
+             {drag:0.97, grav:0.045, streak:true});
+  }
+}
+
+function shellCrossette(x,y,base,S,P){
+  const n = randI(8,14);
+  for (let i=0;i<n;i++){
+    const a = (i/n)*TAU + rand(-0.1,0.1);
+    const s = rand(3.4,5.0)*S;
+    const hue = pick(P);
+    // pequeño proyectil que se divide más tarde
+    const cx = x, cy = y;
+    const spark = {x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s,hue:hue,
+                   life:rand(30,42),max:42,size:3,drag:0.97,grav:0.05,
+                   px:cx,py:cy,twinkle:-1,streak:true, split:true, splitAt:rand(0.45,0.7)};
+    spark.max = spark.life;
+    if (sparks.length < MAX_SPARKS) sparks.push(spark);
+  }
+}
+
+function splitSpark(p){
+  const m = randI(3,5);
+  for (let i=0;i<m;i++){
+    const a = (i/m)*TAU + rand(-0.2,0.2);
+    const s = rand(1.6,2.8);
+    addSpark(p.x, p.y, Math.cos(a)*s, Math.sin(a)*s, p.hue + rand(-10,10),
+             rand(24,40), 2, {drag:0.95, grav:0.05, streak:true, twinkle:Math.random()*TAU});
+  }
+}
+
+// envolver update para soportar crossette
+const _origUpdate = updateSparks;
+function updateSparksWrapped(dt){
+  for (let i=sparks.length-1;i>=0;i--){
+    const p = sparks[i];
+    if (p.split && p.life/p.max < p.splitAt){
+      p.split = false;
+      splitSpark(p);
+      sparks.splice(i,1);
+      continue;
+    }
+  }
+  _origUpdate(dt);
+}
+
+// ---------------------------------------------------------------- luces / sacudida
+let flashLight = 0;   // 0..1 brillo global del cielo
+let waterFlash = 0;
+let shake = 0;
+
+function updateFlashes(dt){
+  for (let i=flashes.length-1;i>=0;i--){
+    const f = flashes[i];
+    f.life -= dt;
+    if (f.life <= 0) flashes.splice(i,1);
+    else {
+      const k = f.life/f.max;
+      flashLight = Math.max(flashLight, k*0.9);
+      waterFlash = Math.max(waterFlash, k);
+    }
+  }
+  flashLight *= Math.pow(0.86, dt);
+  waterFlash *= Math.pow(0.90, dt);
+  shake *= Math.pow(0.86, dt);
+  if (shake < 0.05) shake = 0;
+}
+
+function drawCityLit(){
+  ctx.drawImage(cityCanvas, 0, 0, W, HORIZON);
+  // la ciudad se ilumina con los destellos
+  if (flashLight > 0.01){
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0,0,W,HORIZON); ctx.clip();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = flashLight*0.10;
+    ctx.fillStyle = '#ffcf9a';
+    ctx.fillRect(0,0,W,HORIZON);
+    ctx.restore();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ---------------------------------------------------------------- reflejo de explosiones
+function drawReflections(t){
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0,HORIZON,W,H-HORIZON); ctx.clip();
+  ctx.globalCompositeOperation = 'lighter';
+
+  // 1) la explosión reflejada (mundo volteado)
+  ctx.save();
+  ctx.translate(0, 2*HORIZON);
+  ctx.scale(1,-1);
+  ctx.globalAlpha = 0.28 + waterFlash*0.25;
+  // chispas reflejadas
+  const lim = H - HORIZON;
+  for (let i=0;i<sparks.length;i++){
+    const p = sparks[i];
+    const ry = 2*HORIZON - p.y;
+    if (ry < HORIZON - 4 || ry > H) continue;
+    const k = p.life/p.max;
+    if (k < 0.05) continue;
+    const wob = Math.sin(t*0.004 + p.y*0.05)*1.5;
+    ctx.fillStyle = hsl(p.hue, 90, 45+30*k, 0.55*k);
+    const s = p.size*1.1;
+    ctx.fillRect(p.x - s*0.5 + wob, ry - s*0.5, s, s*1.2);
+  }
+  // cohetes reflejados (estela de subida)
+  for (const r of rockets){
+    const ry = 2*HORIZON - r.y;
+    if (ry > H) continue;
+    const g = ctx.createRadialGradient(r.x,ry,0,r.x,ry,18);
+    g.addColorStop(0,'rgba(255,190,110,0.55)');
+    g.addColorStop(1,'rgba(255,120,40,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(r.x,ry,18,0,TAU); ctx.fill();
+  }
+  ctx.restore();
+
+  // 2) columna luminosa vertical en el agua (brillo difuso bajo cada explosión)
+  for (const f of flashes){
+    const k = f.life/f.max;
+    const depth = (H - HORIZON);
+    const g = ctx.createLinearGradient(0,HORIZON,0,H);
+    g.addColorStop(0, hsl(f.hue, 90, 60, 0.30*k));
+    g.addColorStop(0.5, hsl(f.hue, 90, 50, 0.10*k));
+    g.addColorStop(1, hsl(f.hue, 90, 40, 0));
+    ctx.fillStyle = g;
+    const w = f.r*1.6;
+    ctx.fillRect(f.x - w/2, HORIZON, w, depth);
+  }
+  ctx.restore();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+}
+
+// ---------------------------------------------------------------- programa
+let autoTimer = rand(600, 1400);
+let autoEnabled = true;
+
+function autoLaunch(){
+  // origen aleatorio abajo; objetivo elegido para no inclinar más de 45°
+  const ox = rand(W*0.05, W*0.95);
+  const oy = H - rand(4, 26);
+  const ty = rand(H*0.05, HORIZON - H*0.28);
+  const rise = Math.abs(oy - ty);
+  const tx = clamp(ox + rand(-0.75, 0.75)*rise, W*0.02, W*0.98);
+  launchRocket(tx, ty, {ox: ox});
+}
+
+function finale(){
+  const btn = document.getElementById('finale');
+  btn.disabled = true;
+  let n = 0;
+  const total = 30;
+  const id = setInterval(()=>{
+    for (let i=0;i<2;i++){
+      const tx = rand(W*0.05, W*0.95);
+      const ty = rand(H*0.05, HORIZON - H*0.28);
+      launchRocket(tx, ty, {size:rand(1.0,1.45)});
+      n++;
+    }
+    if (n >= total){ clearInterval(id); setTimeout(()=>{ btn.disabled=false; }, 2200); }
+  }, 110);
+}
+
+// ---------------------------------------------------------------- entrada
+cvs.addEventListener('pointerdown', (e)=>{
+  const rect = cvs.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  if (y > HORIZON - 8) return;   // clic en el agua: no lanza
+  launchRocket(x, y);
+});
+
+document.getElementById('finale').addEventListener('click', (e)=>{
+  e.stopPropagation();
+  finale();
+});
+window.addEventListener('keydown', (e)=>{
+  if (e.code === 'Space'){ e.preventDefault(); finale(); }
+});
+
+window.addEventListener('resize', ()=>{ resize(); buildStars(); buildSky(); });
+
+// ---------------------------------------------------------------- bucle
+let last = performance.now();
+function frame(now){
+  let dtms = now - last; last = now;
+  if (dtms > 60) dtms = 60;
+  const dt = dtms / 16.6667;      // unidades de "frame" a 60fps
+
+  // programa automático
+  autoTimer -= dtms;
+  if (autoTimer <= 0){
+    autoLaunch();
+    autoTimer = rand(700, 1900);
+  }
+
+  updateRockets(dt);
+  updateSparksWrapped(dt);
+  updateFlashes(dt);
+
+  // ---- dibujo
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if (shake > 0.1){
+    ctx.translate(rand(-shake,shake)*0.5, rand(-shake,shake)*0.5);
+  }
+
+  drawSky(now);
+  drawCityLit();
+  drawWater(now, waterFlash);
+  drawReflections(now);
+  drawSparks();
+  drawRockets();
+
+  requestAnimationFrame(frame);
+}
+
+// ---------------------------------------------------------------- init
+resize();
+buildStars();
+buildSky();
+requestAnimationFrame(frame);
+
+// unos cohetes iniciales para que no haya espera
+setTimeout(()=>{ for (let i=0;i<3;i++) setTimeout(autoLaunch, i*260); }, 350);
+
+})();
+</script>
+</body>
+</html>

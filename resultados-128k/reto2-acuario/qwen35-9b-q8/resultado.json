@@ -1,0 +1,37 @@
+{
+  "modelo": "qwen35-9b-q8",
+  "reto": "reto2-acuario",
+  "nombre_reto": "Acuario vivo",
+  "configuracion": "fit256",
+  "esfuerzo": "xhigh",
+  "sin_actividad": false,
+  "tiempo_total_s": 640.8,
+  "tokens_escritos": 11285,
+  "segundos_escribiendo": 627.6,
+  "velocidad_tok_s": 17.98,
+  "tokens_leidos": 1125,
+  "gpu_uso_promedio": 33.5,
+  "vram_max_mib": 7068.0,
+  "temp_max_c": 60.0,
+  "capas_gpu": "17/34",
+  "contexto": 131072,
+  "termino": true,
+  "se_acabo_el_tiempo": false,
+  "creo_index": true,
+  "falla_servidor": false,
+  "codigo_salida": 0,
+  "turnos": 8,
+  "resultado_agente": "success",
+  "herramientas": {
+    "Write": 1,
+    "Bash": 2,
+    "Grep": 4
+  },
+  "texto_final": "Excelente. El archivo está completo con:\n\n**4 especies de peces:**\n1. **Pez payaso** - Naranja/blanco con rayas\n2. **Betta** - Azul brillante con forma elegante\n3. **Guppy** - Verde pequeño y colorido\n4. **Piranha** - Rojo oscuro con forma agresiva\n\n**Características implementadas:**\n- ✅ Peces con forma y color distintos por especie\n- ✅ Cola que se mueve con animación sinusoidal\n- ✅ Nado en grupo (behaviors de boid: separación, coherencia, alineación)\n- ✅ Voltean hacia donde nadan (ángulo calculado con atan2)\n- ✅ No se salen de la pantalla (rebote en bordes)\n- ✅ Algas que se mecen con movimiento ondulatorio\n- ✅ Burbujas que suben con oscilación lateral\n- ✅ Rayos de luz que bajan por el tanque\n- ✅ Click para caer comida\n- ✅ Peces cercanos van a comer\n- ✅ Control de cantidad de peces (slider + botón +/-)\n- ✅ Control de cantidad de camarones (slider + botón +/-)\n- ✅ Cambio día/noche\n- ✅ Tanque que se ensucia con velocidad aleatoria\n- ✅ Camarones que limpian el tanque\n- ✅ Deslizador de velocidad de simulación (0-5x)\n- ✅ Pantalla completa\n- ✅ Sin librerías externas ni internet\n\nEl archivo está listo para abrir en cualquier navegador.",
+  "fallido": false,
+  "motivo_fallo": null,
+  "primera_version_min": 9.5,
+  "copias": {
+    "10min": true
+  }
+}

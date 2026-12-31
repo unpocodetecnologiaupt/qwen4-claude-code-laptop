@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hexágono con pelotas</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05070d; font-family: system-ui, "Segoe UI", sans-serif; color: #e2e8f0; }
+  canvas { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+  #panel { position: fixed; top: 12px; left: 12px; width: 250px; box-sizing: border-box; padding: 12px 14px; background: rgba(15, 23, 42, 0.82); border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 12px; backdrop-filter: blur(6px); font-size: 13px; user-select: none; }
+  #panel h1 { margin: 0; font-size: 14px; font-weight: 600; color: #f1f5f9; }
+  .ctl { margin-top: 10px; }
+  .ctl label { display: flex; justify-content: space-between; color: #cbd5e1; margin-bottom: 4px; }
+  .ctl output { color: #7dd3fc; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; margin: 0; accent-color: #38bdf8; }
+  .btns { margin-top: 12px; display: flex; gap: 6px; }
+  button { flex: 1; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 12px; cursor: pointer; }
+  button:hover { background: #334155; }
+  #hint { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; background: rgba(15, 23, 42, 0.7); color: #94a3b8; font-size: 13px; pointer-events: none; white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="lienzo"></canvas>
+
+<div id="panel">
+  <h1>Hexágono con pelotas</h1>
+  <div class="ctl">
+    <label>Velocidad de giro <output id="oGiro"></output></label>
+    <input type="range" id="giro" min="0" max="4" step="0.05" value="0.8">
+  </div>
+  <div class="ctl">
+    <label>Gravedad <output id="oGrav"></output></label>
+    <input type="range" id="grav" min="0" max="2" step="0.05" value="1">
+  </div>
+  <div class="ctl">
+    <label>Cantidad de pelotas <output id="oCant"></output></label>
+    <input type="range" id="cant" min="0" max="120" step="1" value="40">
+  </div>
+  <div class="ctl">
+    <label>Rebote <output id="oReb"></output></label>
+    <input type="range" id="reb" min="0" max="1" step="0.01" value="0.6">
+  </div>
+  <div class="btns">
+    <button id="btnReset">Reiniciar</button>
+    <button id="btnFull">Pantalla completa</button>
+  </div>
+</div>
+
+<div id="hint">Clic dentro del hexágono: cae una pelota nueva</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- Constantes de simulación ----------
+  const SUBSTEPS = 8;       // subpasos de física por fotograma
+  const PROJ_ITERS = 10;    // iteraciones de corrección de posición (no se traslapan)
+  const VEL_ITERS = 10;     // iteraciones de impulsos de velocidad (choques, rebote, fricción)
+  const MU_BALL = 0.3;      // fricción entre pelotas
+  const MU_WALL = 0.5;      // fricción pared-pelota (la pared arrastra)
+  const G_BASE = 1.6;       // gravedad base, en radios del hexágono por s²
+  const VMAX = 5;           // velocidad máxima, en radios por segundo
+  const VTH = 0.04;         // por debajo de esta velocidad (×R) no hay rebote (evita vibración)
+  const BALL_FRAC = 0.062;  // radio de pelota (×R)
+  const PACK = 0.5;         // ocupación máxima del área del hexágono
+  const MAX_BALLS = 120;
+  const TAU = Math.PI * 2;
+
+  // ---------- Elementos ----------
+  const $ = id => document.getElementById(id);
+  const canvas = $('lienzo');
+  const ctx = canvas.getContext('2d');
+  const sGiro = $('giro'), sGrav = $('grav'), sCant = $('cant'), sReb = $('reb');
+  const oGiro = $('oGiro'), oGrav = $('oGrav'), oCant = $('oCant'), oReb = $('oReb');
+  const btnReset = $('btnReset'), btnFull = $('btnFull');
+
+  // ---------- Estado ----------
+  let W = 0, H = 0, cx = 0, cy = 0, R = 0, A = 0, r = 0, dpr = 1; // A = apotema
+  let theta = 0, omega = 0, gY = 0, E = 0.6, lastT = 0;
+  let balls = [];
+  let hue = Math.random() * 360;
+  // normales de las 6 paredes (en coordenadas de pantalla, hacia afuera)
+  const NX = new Float64Array(6), NY = new Float64Array(6);
+  // listas de contactos del subpaso actual
+  const pI = [], pJ = [], wI = [], wK = [];
+
+  // ---------- Geometría ----------
+  function capacity() {
+    const area = 2 * Math.sqrt(3) * A * A;              // área del hexágono
+    return Math.max(0, Math.min(MAX_BALLS, Math.floor(PACK * area / (Math.PI * r * r))));
+  }
+
+  // Vértices en θ + k·60°; normales de pared en θ + 30° + k·60° (suelo plano)
+  function setWalls() {
+    for (let k = 0; k < 6; k++) {
+      const a = theta + Math.PI / 6 + k * Math.PI / 3;
+      NX[k] = Math.cos(a);
+      NY[k] = Math.sin(a);
+    }
+  }
+
+  function inside(x, y, m) {
+    for (let k = 0; k < 6; k++) {
+      if ((x - cx) * NX[k] + (y - cy) * NY[k] > A - m) return false;
+    }
+    return true;
+  }
+
+  function free(x, y) {
+    const d = 2 * r + 0.5, d2 = d * d;
+    for (const b of balls) {
+      const dx = b.x - x, dy = b.y - y;
+      if (dx * dx + dy * dy < d2) return false;
+    }
+    return true;
+  }
+
+  function trySpawnAt(x, y) {
+    if (!inside(x, y, r) || !free(x, y)) return false;
+    hue = (hue + 137.508) % 360;                         // colores bien distintos entre sí
+    balls.push({ x, y, vx: 0, vy: 0, hue });
+    return true;
+  }
+
+  function randomSpawn() {
+    for (let t = 0; t < 120; t++) {
+      const x = cx + (Math.random() * 2 - 1) * A;
+      const y = t < 80
+        ? cy - R * 0.8 + Math.random() * R * 0.45        // primero arriba, para que caigan
+        : cy + (Math.random() * 2 - 1) * R;
+      if (trySpawnAt(x, y)) return true;
+    }
+    return false;
+  }
+
+  function setCount(n) {
+    n = Math.max(0, Math.min(Math.round(n), capacity()));
+    while (balls.length > n) balls.splice(Math.floor(Math.random() * balls.length), 1);
+    let fails = 0;
+    while (balls.length < n && fails < 20) {
+      if (!randomSpawn()) fails++;
+    }
+    updateLabels();
+  }
+
+  function updateLabels() {
+    oGiro.textContent = (+sGiro.value).toFixed(2) + ' rad/s';
+    oGrav.textContent = '×' + (+sGrav.value).toFixed(2);
+    oCant.textContent = balls.length + ' / ' + capacity();
+    oReb.textContent = Math.round(+sReb.value * 100) + ' %';
+  }
+
+  function resize() {
+    const nW = window.innerWidth, nH = window.innerHeight;
+    const nR = Math.min(nW, nH) * 0.42;
+    const ncx = nW / 2, ncy = nH / 2;
+    if (R > 0 && nR !== R) {                             // reescalar lo que ya hay en pantalla
+      const s = nR / R;
+      for (const b of balls) {
+        b.x = ncx + (b.x - cx) * s;
+        b.y = ncy + (b.y - cy) * s;
+        b.vx *= s;
+        b.vy *= s;
+      }
+    }
+    W = nW; H = nH; cx = ncx; cy = ncy;
+    R = nR; A = R * Math.sqrt(3) / 2; r = R * BALL_FRAC;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    setWalls();
+    sCant.max = capacity();
+    if (+sCant.value > capacity()) sCant.value = capacity();
+    setCount(+sCant.value);
+  }
+
+  // ---------- Física ----------
+  // Contactos candidatos: pares cercanos y paredes cercanas
+  function buildContacts() {
+    pI.length = 0; pJ.length = 0; wI.length = 0; wK.length = 0;
+    const lim = 2.25 * r, lim2 = lim * lim;             // 2r + margen
+    const wlim = A - r - 0.25 * r;
+    const n = balls.length;
+    for (let i = 0; i < n; i++) {
+      const a = balls[i];
+      for (let j = i + 1; j < n; j++) {
+        const b = balls[j];
+        const dx = a.x - b.x, dy = a.y - b.y;
+        if (dx * dx + dy * dy < lim2) { pI.push(i); pJ.push(j); }
+      }
+      for (let k = 0; k < 6; k++) {
+        if ((a.x - cx) * NX[k] + (a.y - cy) * NY[k] > wlim) { wI.push(i); wK.push(k); }
+      }
+    }
+  }
+
+  // Corrección de posiciones: nada se traslapa ni atraviesa una pared (no cambia velocidades)
+  function project() {
+    const min = 2 * r, min2 = min * min;
+    for (let p = 0; p < pI.length; p++) {
+      const a = balls[pI[p]], b = balls[pJ[p]];
+      let dx = a.x - b.x, dy = a.y - b.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= min2) continue;
+      let d = Math.sqrt(d2);
+      if (d < 1e-6) { dx = 1; dy = 0; d = 1; }
+      const half = (min - d) * 0.5, ux = dx / d, uy = dy / d;
+      a.x += ux * half; a.y += uy * half;
+      b.x -= ux * half; b.y -= uy * half;
+    }
+    for (let q = 0; q < wI.length; q++) {
+      const b = balls[wI[q]], k = wK[q];
+      const pen = (b.x - cx) * NX[k] + (b.y - cy) * NY[k] + r - A;
+      if (pen > 0) { b.x -= NX[k] * pen; b.y -= NY[k] * pen; }
+    }
+  }
+
+  // Impulsos de velocidad: rebote según 'e' y fricción (la pared arrastra por fricción)
+  function solveVel(e) {
+    const vth = VTH * R;
+    for (let p = 0; p < pI.length; p++) {
+      const a = balls[pI[p]], b = balls[pJ[p]];
+      const dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy);
+      if (d < 1e-6) continue;
+      const nx = dx / d, ny = dy / d;
+      const vn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;   // < 0 = se acercan
+      if (vn >= 0) continue;
+      const J = -(1 + (-vn > vth ? e : 0)) * vn * 0.5;      // masas iguales
+      a.vx += J * nx; a.vy += J * ny;
+      b.vx -= J * nx; b.vy -= J * ny;
+      const tx = -ny, ty = nx;
+      const vt = (a.vx - b.vx) * tx + (a.vy - b.vy) * ty;
+      const lim = MU_BALL * J;
+      let Jt = -0.5 * vt;
+      if (Jt > lim) Jt = lim; else if (Jt < -lim) Jt = -lim;
+      a.vx += Jt * tx; a.vy += Jt * ty;
+      b.vx -= Jt * tx; b.vy -= Jt * ty;
+    }
+    for (let q = 0; q < wI.length; q++) {
+      const b = balls[wI[q]], k = wK[q];
+      const nx = NX[k], ny = NY[k];
+      const ox = b.x - cx, oy = b.y - cy;
+      const t = -ox * ny + oy * nx;                         // posición tangencial sobre la pared
+      const qx = A * nx - t * ny, qy = A * ny + t * nx;     // punto de la pared (rel. al centro)
+      const wvx = -omega * qy, wvy = omega * qx;            // velocidad de la pared en ese punto
+      const vn = (b.vx - wvx) * nx + (b.vy - wvy) * ny;     // > 0 = se acerca a la pared
+      if (vn <= 0) continue;
+      const J = (1 + (vn > vth ? e : 0)) * vn;
+      b.vx -= J * nx; b.vy -= J * ny;
+      const tx = -ny, ty = nx;
+      const vt = (b.vx - wvx) * tx + (b.vy - wvy) * ty;
+      const lim = MU_WALL * J;
+      let Jt = -vt;
+      if (Jt > lim) Jt = lim; else if (Jt < -lim) Jt = -lim;
+      b.vx += Jt * tx; b.vy += Jt * ty;
+    }
+  }
+
+  function substep(h) {
+    for (const b of balls) {
+      b.vy += gY * h;                                       // gravedad siempre hacia abajo
+      b.x += b.vx * h;
+      b.y += b.vy * h;
+    }
+    buildContacts();
+    for (let i = 0; i < PROJ_ITERS; i++) project();
+    for (let i = 0; i < VEL_ITERS; i++) solveVel(E);
+    const vmax = VMAX * R, vmax2 = vmax * vmax;
+    for (const b of balls) {
+      const s2 = b.vx * b.vx + b.vy * b.vy;
+      if (s2 > vmax2) { const s = vmax / Math.sqrt(s2); b.vx *= s; b.vy *= s; }
+    }
+  }
+
+  // ---------- Dibujo ----------
+  function draw() {
+    const bg = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, Math.max(W, H) * 0.7);
+    bg.addColorStop(0, '#132039');
+    bg.addColorStop(1, '#05070d');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = theta + k * Math.PI / 3;
+      const x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
+      if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.05)';
+    ctx.fill();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(3, R * 0.02);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.shadowColor = 'rgba(56, 189, 248, 0.9)';
+    ctx.shadowBlur = 25;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // marca en un vértice, para que se vea el giro
+    ctx.beginPath();
+    ctx.arc(cx + R * Math.cos(theta), cy + R * Math.sin(theta), R * 0.035, 0, TAU);
+    ctx.fillStyle = '#f0abfc';
+    ctx.fill();
+
+    for (const b of balls) {
+      const g = ctx.createRadialGradient(b.x - r * 0.35, b.y - r * 0.35, r * 0.1, b.x, b.y, r);
+      g.addColorStop(0, `hsl(${b.hue}, 100%, 88%)`);
+      g.addColorStop(0.45, `hsl(${b.hue}, 90%, 58%)`);
+      g.addColorStop(1, `hsl(${b.hue}, 85%, 32%)`);
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, r, 0, TAU);
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+  }
+
+  // ---------- Bucle principal ----------
+  function frame(now) {
+    let dt = lastT ? (now - lastT) / 1000 : 0;
+    lastT = now;
+    dt = Math.min(Math.max(dt, 0), 1 / 30);
+    omega = +sGiro.value;
+    gY = G_BASE * R * (+sGrav.value);
+    E = +sReb.value;
+    const h = dt / SUBSTEPS;
+    for (let s = 0; s < SUBSTEPS && h > 0; s++) {
+      theta = (theta + omega * h) % TAU;                    // las paredes giran
+      setWalls();
+      substep(h);
+    }
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- Controles ----------
+  canvas.addEventListener('pointerdown', ev => {
+    const x = ev.clientX, y = ev.clientY;
+    if (!inside(x, y, r) || balls.length >= capacity()) return;
+    let ok = trySpawnAt(x, y);
+    for (let k = 1; k <= 30 && !ok; k++) {                  // si el clic cae sobre otra pelota, buscar cerca
+      const ang = k * 2.39996, rad = (2 * r + 1) * Math.sqrt(k) * 0.5;
+      ok = trySpawnAt(x + Math.cos(ang) * rad, y + Math.sin(ang) * rad);
+    }
+    if (ok) { sCant.value = balls.length; updateLabels(); }
+  });
+
+  for (const s of [sGiro, sGrav, sReb]) s.addEventListener('input', updateLabels);
+  sCant.addEventListener('input', () => setCount(+sCant.value));
+  btnReset.addEventListener('click', () => { balls = []; setCount(+sCant.value); });
+
+  if (!document.documentElement.requestFullscreen) btnFull.style.display = 'none';
+  btnFull.addEventListener('click', () => {
+    try {
+      if (!document.fullscreenElement) {
+        const p = document.documentElement.requestFullscreen();
+        if (p && p.catch) p.catch(() => {});
+      } else if (document.exitFullscreen) {
+        const p = document.exitFullscreen();
+        if (p && p.catch) p.catch(() => {});
+      }
+    } catch (e) { /* sin pantalla completa disponible */ }
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+  updateLabels();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

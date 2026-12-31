@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Hexágono giratorio — pelotas de colores</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #05070d;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-user-select: none; user-select: none;
+    touch-action: none;
+  }
+  #c { display: block; position: fixed; inset: 0; cursor: crosshair; }
+
+  #ui {
+    position: fixed; top: 14px; left: 14px; z-index: 10;
+    width: 268px; padding: 14px 16px 12px;
+    background: rgba(12, 16, 28, 0.72);
+    border: 1px solid rgba(120, 160, 255, 0.22);
+    border-radius: 14px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 10px 34px rgba(0,0,0,0.55);
+    color: #dbe4ff;
+  }
+  #ui h1 {
+    margin: 0 0 10px; font-size: 13px; letter-spacing: .09em;
+    text-transform: uppercase; color: #8fa6ff; font-weight: 700;
+  }
+  .row { margin: 9px 0; }
+  .row .lab {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11.5px; margin-bottom: 4px; color: #9fb0d8;
+  }
+  .row .val {
+    font-variant-numeric: tabular-nums; font-size: 11.5px;
+    color: #fff; font-weight: 600;
+  }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 18px; background: transparent; margin: 0; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 5px; border-radius: 3px;
+    background: linear-gradient(90deg, #3a5cff55, #6fa8ff88);
+    border: 1px solid rgba(140,170,255,.25);
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 14px; height: 14px; border-radius: 50%; margin-top: -5px;
+    background: #7fb2ff; border: 2px solid #0b1020;
+    box-shadow: 0 0 8px #4f8cff;
+  }
+  input[type=range]::-moz-range-track {
+    height: 5px; border-radius: 3px;
+    background: linear-gradient(90deg, #3a5cff55, #6fa8ff88);
+    border: 1px solid rgba(140,170,255,.25);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 13px; height: 13px; border-radius: 50%;
+    background: #7fb2ff; border: 2px solid #0b1020;
+    box-shadow: 0 0 8px #4f8cff;
+  }
+  .foot {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 11px; padding-top: 9px;
+    border-top: 1px solid rgba(140,170,255,.16);
+    font-size: 11px; color: #7d8db5;
+  }
+  #reset {
+    background: rgba(90,130,255,.16); color: #cfe0ff;
+    border: 1px solid rgba(140,170,255,.35);
+    border-radius: 8px; padding: 5px 11px; font-size: 11.5px; cursor: pointer;
+  }
+  #reset:hover { background: rgba(90,130,255,.3); }
+  #hint {
+    position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+    font-size: 12px; color: #64749a; z-index: 10; pointer-events: none;
+    letter-spacing: .02em;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="ui">
+  <h1>Hexágono giratorio</h1>
+
+  <div class="row">
+    <div class="lab"><span>Velocidad de giro</span><span class="val" id="vSpin">0.60 rad/s</span></div>
+    <input id="spin" type="range" min="-2.5" max="2.5" step="0.01" value="0.6">
+  </div>
+
+  <div class="row">
+    <div class="lab"><span>Gravedad</span><span class="val" id="vGrav">2000</span></div>
+    <input id="grav" type="range" min="0" max="6000" step="10" value="2000">
+  </div>
+
+  <div class="row">
+    <div class="lab"><span>Cantidad de pelotas</span><span class="val" id="vCount">45</span></div>
+    <input id="count" type="range" min="0" max="250" step="1" value="45">
+  </div>
+
+  <div class="row">
+    <div class="lab"><span>Rebote</span><span class="val" id="vBounce">0.55</span></div>
+    <input id="bounce" type="range" min="0" max="1" step="0.01" value="0.55">
+  </div>
+
+  <div class="foot">
+    <span id="stats">— fps</span>
+    <button id="reset" type="button">Reiniciar</button>
+  </div>
+</div>
+
+<div id="hint">Haz clic dentro del hexágono para soltar una pelota</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var cv = document.getElementById('c');
+  var ctx = cv.getContext('2d', { alpha: false });
+
+  // ---------- Estado global ----------
+  var W = 0, H = 0, DPR = 1, CX = 0, CY = 0, HEX = 0;
+  var angle = 0;                 // rotación del hexágono (rad)
+  var omega = 0.6;               // velocidad angular (rad/s)
+  var gravity = 2000;            // px/s^2, SIEMPRE hacia abajo de la pantalla
+  var bounce = 0.55;             // restitución 0..1
+  var wantCount = 45;
+
+  var AIR = 0.9997;              // resistencia del aire por paso
+  // Ojo: la fricción se aplica una vez por iteración del solver, así que se
+  // compone; se usa un valor bajo para que la pared arrastre sin "pegar".
+  var WALL_FRICTION = 0.15;      // fricción tangencial con la pared (arrastra la pelota)
+  var BALL_FRICTION = 0.18;      // fricción tangencial entre pelotas
+  var ITER = 7;                  // iteraciones del solver por paso
+  var DT = 1 / 120;              // paso fijo
+  var MAX_STEPS = 6;
+  var HARD_CAP = 400;
+  var REST_THRESH = 35;          // por debajo de esto el contacto es inelástico
+  var MAX_SPEED = 9000;          // tope de velocidad (evita explosiones de energía)
+
+  var balls = [];
+  var pairs = [];                // índices emparejados (a,b,a,b,...)
+  var grid = new Map();
+
+  // ---------- Utilidades geométricas ----------
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(1, window.innerWidth);
+    H = Math.max(1, window.innerHeight);
+    cv.width = Math.round(W * DPR);
+    cv.height = Math.round(H * DPR);
+    cv.style.width = W + 'px';
+    cv.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    CX = W / 2;
+    CY = H / 2;
+    HEX = Math.max(60, Math.min(W, H) * 0.44);
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i];
+      var dx = b.x - CX, dy = b.y - CY;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      var lim = HEX - b.r - 1;
+      if (d > lim) {
+        if (d < 1e-6) { b.x = CX; b.y = CY; }
+        else { var s = lim / d; b.x = CX + dx * s; b.y = CY + dy * s; }
+      }
+    }
+  }
+
+  // Vértices del hexágono regular centrado en (CX,CY)
+  function vertices() {
+    var v = new Array(6);
+    for (var i = 0; i < 6; i++) {
+      var a = angle + i * Math.PI / 3;
+      v[i] = { x: CX + Math.cos(a) * HEX, y: CY + Math.sin(a) * HEX };
+    }
+    return v;
+  }
+
+  // Aristas como semiplanos: punto de la arista + normal interior (apunta al centro)
+  function edgesFrom(vs) {
+    var e = new Array(6);
+    for (var i = 0; i < 6; i++) {
+      var a = vs[i], b = vs[(i + 1) % 6];
+      var mx = (a.x + b.x) / 2 - CX;
+      var my = (a.y + b.y) / 2 - CY;
+      var L = Math.sqrt(mx * mx + my * my) || 1;
+      e[i] = { ax: a.x, ay: a.y, nx: -mx / L, ny: -my / L };
+    }
+    return e;
+  }
+
+  // Distancia firmada del punto a la recta de la arista (positiva = hacia dentro)
+  function insideDist(e, x, y) {
+    return (x - e.ax) * e.nx + (y - e.ay) * e.ny;
+  }
+
+  function pointInsideHex(x, y, margin) {
+    var vs = vertices();
+    var es = edgesFrom(vs);
+    var m = margin || 0;
+    for (var i = 0; i < 6; i++) {
+      if (insideDist(es[i], x, y) < m) return false;
+    }
+    return true;
+  }
+
+  // ---------- Pelotas ----------
+  function baseRadius() { return clamp(HEX * 0.036, 5, 15); }
+
+  function makeBall(x, y, vx, vy) {
+    var r = baseRadius() * (0.72 + Math.random() * 0.6);
+    return {
+      x: x, y: y, vx: vx || 0, vy: vy || 0,
+      r: r, m: r * r,                 // masa ∝ área
+      hue: (Math.random() * 360) | 0,
+      flash: 0
+    };
+  }
+
+  // Punto aleatorio dentro del hexágono (zona superior, para que caiga)
+  function randomPointInside() {
+    var lim = HEX * 0.7;
+    for (var tries = 0; tries < 40; tries++) {
+      var x = CX + (Math.random() * 2 - 1) * lim;
+      var y = CY + (Math.random() * 2 - 1) * lim;
+      if (pointInsideHex(x, y, baseRadius() * 1.2)) return { x: x, y: y };
+    }
+    return { x: CX, y: CY - HEX * 0.4 };
+  }
+
+  function addBall() {
+    if (balls.length >= HARD_CAP) return null;
+    var p = randomPointInside();
+    var b = makeBall(p.x, p.y, (Math.random() - 0.5) * 120, (Math.random() - 0.5) * 60);
+    balls.push(b);
+    return b;
+  }
+
+  function setCount(n) {
+    wantCount = clamp(n | 0, 0, 250);
+    while (balls.length > wantCount) balls.pop();
+    while (balls.length < wantCount) { if (!addBall()) break; }
+  }
+
+  function resetBalls() {
+    balls.length = 0;
+    angle = 0;
+    setCount(wantCount);
+  }
+
+  // ---------- Broadphase: rejilla uniforme ----------
+  function buildPairs() {
+    pairs.length = 0;
+    grid.clear();
+    var maxR = 0;
+    for (var i = 0; i < balls.length; i++) if (balls[i].r > maxR) maxR = balls[i].r;
+    var cell = Math.max(8, maxR * 2.2);
+    var inv = 1 / cell;
+
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i];
+      var cx = Math.floor(b.x * inv) + 8192;
+      var cy = Math.floor(b.y * inv) + 8192;
+      var key = cx * 20000 + cy;
+      var arr = grid.get(key);
+      if (arr === undefined) { arr = []; grid.set(key, arr); }
+      arr.push(i);
+    }
+
+    // Vecindad estándar (media columna) para no duplicar pares
+    var OFF = [[0, 0], [1, 0], [1, 1], [0, 1], [-1, 1]];
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i];
+      var cx = Math.floor(b.x * inv) + 8192;
+      var cy = Math.floor(b.y * inv) + 8192;
+      for (var o = 0; o < 5; o++) {
+        var nx = cx + OFF[o][0], ny = cy + OFF[o][1];
+        var arr = grid.get(nx * 20000 + ny);
+        if (!arr) continue;
+        if (o === 0) {
+          for (var k = 0; k < arr.length; k++) {
+            var j = arr[k];
+            if (j > i) pairs.push(i, j);
+          }
+        } else {
+          for (var k = 0; k < arr.length; k++) pairs.push(i, arr[k]);
+        }
+      }
+    }
+  }
+
+  // ---------- Solver: pelotas entre sí ----------
+  function solveBalls() {
+    for (var k = 0; k < pairs.length; k += 2) {
+      var a = balls[pairs[k]], b = balls[pairs[k + 1]];
+      var dx = b.x - a.x, dy = b.y - a.y;
+      var rs = a.r + b.r;
+      var d2 = dx * dx + dy * dy;
+      if (d2 >= rs * rs) continue;
+
+      var d = Math.sqrt(d2);
+      if (d < 1e-6) {
+        dx = (Math.random() - 0.5) || 0.5;
+        dy = (Math.random() - 0.5) || 0.5;
+        d = Math.sqrt(dx * dx + dy * dy);
+      }
+      var nx = dx / d, ny = dy / d;
+      var invA = 1 / a.m, invB = 1 / b.m, invSum = invA + invB;
+
+      // Separación posicional (nunca se traslapan)
+      var pen = rs - d;
+      if (pen > 0) {
+        var corr = (pen - 0.02 > 0 ? pen - 0.02 : 0) / invSum * 0.8;
+        a.x -= nx * corr * invA; a.y -= ny * corr * invA;
+        b.x += nx * corr * invB; b.y += ny * corr * invB;
+      }
+
+      var rvx = b.vx - a.vx, rvy = b.vy - a.vy;
+      var vn = rvx * nx + rvy * ny;
+      if (vn >= 0) continue;   // ya se separan
+
+      // Rebote solo en impactos reales; en contactos lentos es inelástico,
+      // así los montones del fondo se asientan sin temblar.
+      var rest = (-vn > REST_THRESH) ? bounce : 0;
+      var j = -(1 + rest) * vn / invSum;
+      a.vx -= j * invA * nx; a.vy -= j * invA * ny;
+      b.vx += j * invB * nx; b.vy += j * invB * ny;
+
+      // Fricción tangencial (Coulomb), para que se amontonen sin resbalar
+      var tx = rvx - vn * nx, ty = rvy - vn * ny;
+      var tl = Math.sqrt(tx * tx + ty * ty);
+      if (tl > 1e-6) {
+        var ux = tx / tl, uy = ty / tl;
+        var jt = Math.min(tl / invSum, BALL_FRICTION * Math.abs(j));
+        a.vx += jt * invA * ux; a.vy += jt * invA * uy;
+        b.vx -= jt * invB * ux; b.vy -= jt * invB * uy;
+      }
+
+      var imp = Math.min(0.8, Math.abs(vn) / 500);
+      if (imp > a.flash) a.flash = imp;
+      if (imp > b.flash) b.flash = imp;
+    }
+  }
+
+  // ---------- Solver: paredes del hexágono ----------
+  // Las paredes se MUEVEN (rotan): su velocidad en el punto de contacto se suma,
+  // así empujan y arrastran a las pelotas. La gravedad nunca gira.
+  function solveWalls(es) {
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i];
+      for (var k = 0; k < 6; k++) {
+        var e = es[k];
+        var d = insideDist(e, b.x, b.y);
+        if (d >= b.r) continue;
+
+        var pen = b.r - d;
+        b.x += e.nx * pen;               // empuja hacia dentro
+        b.y += e.ny * pen;
+
+        // Punto de contacto y velocidad de la pared ahí (v = ω × r)
+        var qx = b.x - e.nx * b.r;
+        var qy = b.y - e.ny * b.r;
+        var wvx = -omega * (qy - CY);
+        var wvy = omega * (qx - CX);
+
+        var rvx = b.vx - wvx, rvy = b.vy - wvy;
+        var vn = rvx * e.nx + rvy * e.ny;
+        if (vn >= 0) continue;           // ya se aleja de la pared
+
+        var rest = (-vn > REST_THRESH) ? bounce : 0;
+        var tx = rvx - vn * e.nx, ty = rvy - vn * e.ny;
+        var f = 1 - WALL_FRICTION;
+        rvx = tx * f - rest * vn * e.nx;
+        rvy = ty * f - rest * vn * e.ny;
+        b.vx = rvx + wvx;
+        b.vy = rvy + wvy;
+
+        var imp = Math.min(0.8, Math.abs(vn) / 500);
+        if (imp > b.flash) b.flash = imp;
+      }
+    }
+  }
+
+  // Red de seguridad: ninguna pelota se sale del hexágono, ni se vuelve NaN
+  function contain(es) {
+    for (var pass = 0; pass < 2; pass++) {
+      for (var i = 0; i < balls.length; i++) {
+        var b = balls[i];
+
+        if (!isFinite(b.x) || !isFinite(b.y) || !isFinite(b.vx) || !isFinite(b.vy)) {
+          b.x = CX; b.y = CY - HEX * 0.3; b.vx = 0; b.vy = 0;
+          continue;
+        }
+
+        var sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+        if (sp > MAX_SPEED) { var s0 = MAX_SPEED / sp; b.vx *= s0; b.vy *= s0; }
+
+        for (var k = 0; k < 6; k++) {
+          var d = insideDist(es[k], b.x, b.y);
+          if (d < b.r) {
+            b.x += es[k].nx * (b.r - d);
+            b.y += es[k].ny * (b.r - d);
+          }
+        }
+
+        var dx = b.x - CX, dy = b.y - CY;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist > HEX) {                // fuera por completo -> traer de vuelta
+          var s = (HEX - b.r) / (dist || 1);
+          b.x = CX + dx * s; b.y = CY + dy * s;
+          b.vx *= 0.4; b.vy *= 0.4;
+        }
+      }
+    }
+  }
+
+  function step(dt) {
+    angle += omega * dt;
+    var vs = vertices();
+    var es = edgesFrom(vs);
+
+    // Integración: gravedad SIEMPRE hacia abajo de la pantalla (0, +g)
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i];
+      b.vy += gravity * dt;
+      b.vx *= AIR; b.vy *= AIR;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+    }
+
+    buildPairs();
+    for (var it = 0; it < ITER; it++) {
+      solveBalls();
+      solveWalls(es);
+    }
+    contain(es);
+
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i];
+      b.flash *= 0.88;
+      if (b.flash < 0.01) b.flash = 0;
+    }
+  }
+
+  // ---------- Sprites de pelotas (rápido con muchas pelotas) ----------
+  var SPRITE = 64;
+  var sprites = [];
+  function buildSprites() {
+    sprites.length = 0;
+    var hues = 14;
+    for (var h = 0; h < hues; h++) {
+      var hue = (h / hues) * 360;
+      var s = document.createElement('canvas');
+      s.width = SPRITE; s.height = SPRITE;
+      var g = s.getContext('2d');
+      var R = SPRITE / 2;
+      var grad = g.createRadialGradient(R * 0.66, R * 0.58, R * 0.06, R, R, R);
+      grad.addColorStop(0.00, 'hsl(' + hue + ', 100%, 88%)');
+      grad.addColorStop(0.28, 'hsl(' + hue + ', 92%, 66%)');
+      grad.addColorStop(0.75, 'hsl(' + hue + ', 85%, 47%)');
+      grad.addColorStop(1.00, 'hsl(' + hue + ', 78%, 26%)');
+      g.beginPath();
+      g.arc(R, R, R - 1, 0, Math.PI * 2);
+      g.fillStyle = grad;
+      g.fill();
+      // brillo especular (transform en vez de ellipse: compatible con cualquier canvas)
+      g.save();
+      g.translate(R * 0.62, R * 0.5);
+      g.rotate(-0.6);
+      g.scale(1, 0.65);
+      g.beginPath();
+      g.arc(0, 0, R * 0.26, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(255,255,255,0.55)';
+      g.fill();
+      g.restore();
+      sprites.push(s);
+    }
+  }
+  function spriteFor(hue) {
+    var i = Math.round(hue / 360 * (sprites.length - 1));
+    return sprites[clamp(i, 0, sprites.length - 1)];
+  }
+
+  // ---------- Dibujo ----------
+  function draw() {
+    // Fondo
+    var bg = ctx.createRadialGradient(CX, CY, 0, CX, CY, Math.max(W, H) * 0.75);
+    bg.addColorStop(0, '#0d1424');
+    bg.addColorStop(1, '#04060c');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    var vs = vertices();
+
+    // Relleno interior sutil
+    ctx.beginPath();
+    ctx.moveTo(vs[0].x, vs[0].y);
+    for (var i = 1; i < 6; i++) ctx.lineTo(vs[i].x, vs[i].y);
+    ctx.closePath();
+    var fg = ctx.createRadialGradient(CX, CY * 0.75, HEX * 0.05, CX, CY, HEX);
+    fg.addColorStop(0, 'rgba(60,100,200,0.13)');
+    fg.addColorStop(1, 'rgba(20,35,70,0.05)');
+    ctx.fillStyle = fg;
+    ctx.fill();
+
+    // Pelotas
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i];
+      var d = b.r * 2;
+      ctx.drawImage(spriteFor(b.hue), b.x - b.r, b.y - b.r, d, d);
+      if (b.flash > 0) {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r + 1.5 + b.flash * 5, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,' + (b.flash * 0.65).toFixed(3) + ')';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+    }
+
+    // Paredes (encima, para que se vea el borde)
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(vs[0].x, vs[0].y);
+    for (var i = 1; i < 6; i++) ctx.lineTo(vs[i].x, vs[i].y);
+    ctx.closePath();
+    var wg = ctx.createLinearGradient(CX - HEX, CY - HEX, CX + HEX, CY + HEX);
+    wg.addColorStop(0, '#5b8dff');
+    wg.addColorStop(0.5, '#8fd7ff');
+    wg.addColorStop(1, '#b98cff');
+    ctx.strokeStyle = wg;
+    ctx.lineWidth = 6;
+    ctx.shadowColor = 'rgba(90,150,255,0.75)';
+    ctx.shadowBlur = 22;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Vértices
+    ctx.fillStyle = '#cfe4ff';
+    for (var i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.arc(vs[i].x, vs[i].y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // ---------- Bucle ----------
+  var last = 0, acc = 0, fpsAcc = 0, fpsN = 0;
+
+  function frame(t) {
+    if (!last) last = t;
+    var dtReal = (t - last) / 1000;
+    last = t;
+    if (dtReal > 0.25) dtReal = 0.25;    // evita saltos tras pestaña inactiva
+
+    acc += dtReal;
+    var steps = 0;
+    while (acc >= DT && steps < MAX_STEPS) { step(DT); acc -= DT; steps++; }
+    if (acc > DT * MAX_STEPS) acc = 0;
+
+    draw();
+
+    fpsAcc += dtReal; fpsN++;
+    if (fpsAcc >= 0.5) {
+      fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0;
+      statsEl.textContent = Math.round(fps) + ' fps · ' + balls.length + ' pelotas';
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- Interfaz ----------
+  var spinEl = document.getElementById('spin');
+  var gravEl = document.getElementById('grav');
+  var countEl = document.getElementById('count');
+  var bounceEl = document.getElementById('bounce');
+  var vSpin = document.getElementById('vSpin');
+  var vGrav = document.getElementById('vGrav');
+  var vCount = document.getElementById('vCount');
+  var vBounce = document.getElementById('vBounce');
+  var statsEl = document.getElementById('stats');
+
+  function syncLabels() {
+    vSpin.textContent = omega.toFixed(2) + ' rad/s';
+    vGrav.textContent = Math.round(gravity);
+    vCount.textContent = balls.length;
+    vBounce.textContent = bounce.toFixed(2);
+  }
+
+  spinEl.addEventListener('input', function () { omega = parseFloat(this.value); syncLabels(); });
+  gravEl.addEventListener('input', function () { gravity = parseFloat(this.value); syncLabels(); });
+  bounceEl.addEventListener('input', function () { bounce = parseFloat(this.value); syncLabels(); });
+  countEl.addEventListener('input', function () { setCount(parseInt(this.value, 10)); syncLabels(); });
+  document.getElementById('reset').addEventListener('click', function () { resetBalls(); syncLabels(); });
+
+  // Clic dentro del hexágono -> pelota nueva
+  cv.addEventListener('pointerdown', function (ev) {
+    var rect = cv.getBoundingClientRect();
+    var x = ev.clientX - rect.left;
+    var y = ev.clientY - rect.top;
+    if (!pointInsideHex(x, y, -6)) return;   // tolera un clic justo sobre el borde
+
+    if (balls.length >= HARD_CAP) return;
+    var b = makeBall(x, y, (Math.random() - 0.5) * 90, -40 - Math.random() * 60);
+    balls.push(b);
+
+    // Mantener el control de cantidad coherente
+    if (balls.length > 250) { balls.shift(); }
+    countEl.value = clamp(balls.length, 0, 250);
+    syncLabels();
+  });
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });
+
+  // ---------- Arranque ----------
+  buildSprites();
+  resize();
+  setCount(wantCount);
+  syncLabels();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+Objetivo: el juego de la serpiente en canvas, a pantalla completa.
+
+Resultado esperado:
+- La serpiente se controla con las flechas del teclado, crece al comer y no puede darse la vuelta sobre sí misma.
+- El juego termina al chocar con la pared o con su cuerpo, y se puede volver a empezar.
+- Muestra la puntuación y la mejor puntuación.
+- Hay un botón de pausa y un control para la velocidad.
+
+Entrega: un solo archivo index.html, sin librerías externas ni internet, que funcione sin errores al abrirlo.
+
+El tiempo también cuenta: se calificará lo que haya en index.html a los 10, 20 y 30 minutos, además del resultado final.
+
+Tienes libertad para hacerlo como mejor creas; si lo ves necesario, haz un plan y ejecútalo. Lo que importa es cumplir el objetivo. Trabaja solo en la carpeta actual: no crees, modifiques ni borres nada fuera de ella. Guarda index.html en la carpeta actual usando rutas relativas; no inventes rutas absolutas.

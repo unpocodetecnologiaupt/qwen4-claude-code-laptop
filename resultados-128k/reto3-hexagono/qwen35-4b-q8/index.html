@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hexágono Giratorio con Pelotas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            overflow: hidden;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        canvas {
+            display: block;
+        }
+        #controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 12px;
+            color: white;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            min-width: 220px;
+        }
+        #controls h2 {
+            margin-bottom: 15px;
+            font-size: 18px;
+            text-align: center;
+            color: #00d4ff;
+        }
+        .control-group {
+            margin-bottom: 12px;
+        }
+        .control-group label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 5px;
+            color: #aaa;
+        }
+        .control-group input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+        }
+        .control-group input[type="number"] {
+            width: 50px;
+            padding: 4px 6px;
+            border-radius: 4px;
+            border: 1px solid #444;
+            background: #222;
+            color: white;
+            text-align: center;
+        }
+        .hint {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 14px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <div id="controls">
+        <h2>⚙️ Controles</h2>
+        <div class="control-group">
+            <label>Velocidad de giro: <span id="speedValue">2</span></label>
+            <input type="range" id="speed" min="0" max="10" step="0.1" value="2">
+        </div>
+        <div class="control-group">
+            <label>Gravedad: <span id="gravityValue">0.5</span></label>
+            <input type="range" id="gravity" min="0" max="2" step="0.05" value="0.5">
+        </div>
+        <div class="control-group">
+            <label>Cantidad de pelotas: <span id="countValue">10</span></label>
+            <input type="range" id="count" min="1" max="100" step="1" value="10">
+        </div>
+        <div class="control-group">
+            <label>Rebote: <span id="bounceValue">0.8</span></label>
+            <input type="range" id="bounce" min="0.1" max="1.2" step="0.05" value="0.8">
+        </div>
+    </div>
+    <div class="hint">Haz clic dentro del hexágono para añadir una pelota</div>
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Controls
+        const speedInput = document.getElementById('speed');
+        const gravityInput = document.getElementById('gravity');
+        const countInput = document.getElementById('count');
+        const bounceInput = document.getElementById('bounce');
+
+        const speedValue = document.getElementById('speedValue');
+        const gravityValue = document.getElementById('gravityValue');
+        const countValue = document.getElementById('countValue');
+        const bounceValue = document.getElementById('bounceValue');
+
+        // Settings
+        let rotationSpeed = parseFloat(speedInput.value);
+        let gravity = parseFloat(gravityInput.value);
+        let ballCount = parseInt(countInput.value);
+        let bounceFactor = parseFloat(bounceInput.value);
+
+        // Canvas setup
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // Hexagon
+        const hexSize = Math.min(canvas.width, canvas.height) * 0.45;
+        const hexAngle = Math.PI / 6;
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+
+        // Balls
+        let balls = [];
+        const minBalls = 5;
+
+        // Colors for balls
+        const colors = [
+            '#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4',
+            '#ffeaa7', '#dfe6e9', '#fd79a8', '#a29bfe',
+            '#fdcb6e', '#e17055', '#00d9f5', '#00b894'
+        ];
+
+        class Ball {
+            constructor(x, y, radius) {
+                this.x = x;
+                this.y = y;
+                this.radius = radius;
+                this.vx = (Math.random() - 0.5) * 4;
+                this.vy = (Math.random() - 0.5) * 4;
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.mass = radius;
+            }
+
+            update() {
+                // Apply gravity
+                this.vy += gravity;
+
+                // Update position
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Check collision with hexagon walls
+                const cosA = Math.cos(this.angle);
+                const sinA = Math.sin(this.angle);
+
+                for (let i = 0; i < 6; i++) {
+                    const angle = this.angle + i * hexAngle;
+                    const wallX = centerX + hexSize * Math.cos(angle);
+                    const wallY = centerY + hexSize * Math.sin(angle);
+
+                    // Calculate distance from ball center to wall line
+                    const dx = this.x - wallX;
+                    const dy = this.y - wallY;
+                    const distX = (dx * cosA + dy * sinA) / 2;
+                    const distY = (dx * sinA - dy * cosA) / 2;
+                    const dist = Math.sqrt(distX * distX + distY * distY);
+
+                    if (dist < this.radius) {
+                        // Calculate normal vector of the wall
+                        const normalX = -sinA;
+                        const normalY = cosA;
+
+                        // Reflect velocity
+                        const dot = this.vx * normalX + this.vy * normalY;
+                        this.vx = (this.vx - 2 * dot * normalX) * bounceFactor;
+                        this.vy = (this.vy - 2 * dot * normalY) * bounceFactor;
+
+                        // Push ball out of wall
+                        const overlap = this.radius - dist;
+                        this.x += normalX * overlap;
+                        this.y += normalY * overlap;
+                    }
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.closePath();
+            }
+        }
+
+        function createBalls() {
+            balls = [];
+            const ballRadius = Math.min(canvas.width, canvas.height) * 0.015;
+
+            for (let i = 0; i < ballCount; i++) {
+                let valid = false;
+                let x, y, r;
+
+                // Start at center or random position inside hexagon
+                do {
+                    valid = false;
+                    r = ballRadius + Math.random() * 8;
+
+                    // Find a safe position
+                    if (i === 0) {
+                        x = centerX;
+                        y = centerY;
+                    } else {
+                        // Try to place ball without overlapping existing ones
+                        valid = true;
+                        for (let j = 0; j < balls.length && valid; j++) {
+                            const dist = Math.sqrt(
+                                Math.pow(balls[j].x - x, 2) +
+                                Math.pow(balls[j].y - y, 2)
+                            );
+                            if (dist < r + balls[j].radius + 2) {
+                                valid = false;
+                            }
+                        }
+                    }
+                } while (!valid && i < ballCount);
+
+                if (valid) {
+                    balls.push(new Ball(x, y, r));
+                }
+            }
+        }
+
+        function resolveCollisions() {
+            for (let i = 0; i < balls.length; i++) {
+                for (let j = i + 1; j < balls.length; j++) {
+                    const dx = balls[j].x - balls[i].x;
+                    const dy = balls[j].y - balls[i].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    const minDist = balls[i].radius + balls[j].radius;
+
+                    if (dist < minDist && dist > 0) {
+                        const angle = Math.atan2(dy, dx);
+                        const nx = Math.cos(angle);
+                        const ny = Math.sin(angle);
+
+                        // Separate balls
+                        const overlap = minDist - dist;
+                        const separation = overlap / 2;
+                        balls[i].x -= nx * separation;
+                        balls[i].y -= ny * separation;
+                        balls[j].x += nx * separation;
+                        balls[j].y += ny * separation;
+
+                        // Elastic collision
+                        const dvx = balls[j].vx - balls[i].vx;
+                        const dvy = balls[j].vy - balls[i].vy;
+                        const dvn = dvx * nx + dvy * ny;
+
+                        if (dvn > 0) {
+                            const m1 = balls[i].mass;
+                            const m2 = balls[j].mass;
+                            const m1inv = 1 / m1;
+                            const m2inv = 1 / m2;
+
+                            const dvxn = dvx + m2inv * m1inv * (dvn * nx);
+                            const dvyxn = dvy + m2inv * m1inv * (dvn * ny);
+
+                            balls[i].vx -= m2 * dvn * nx;
+                            balls[i].vy -= m2 * dvn * ny;
+                            balls[j].vx += m1 * dvn * nx;
+                            balls[j].vy += m1 * dvn * ny;
+                        }
+                    }
+                }
+            }
+        }
+
+        function drawHexagon() {
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.rotate(this.angle);
+
+            ctx.beginPath();
+            for (let i = 0; i <= 6; i++) {
+                const angle = i * hexAngle;
+                const x = hexSize * Math.cos(angle);
+                const y = hexSize * Math.sin(angle);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+
+            ctx.strokeStyle = '#00d4ff';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+
+            // Inner glow
+            ctx.strokeStyle = 'rgba(0, 212, 255, 0.3)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function draw() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw hexagon
+            drawHexagon();
+
+            // Draw balls
+            for (const ball of balls) {
+                ball.draw();
+            }
+        }
+
+        function update() {
+            // Update hexagon rotation
+            this.angle += rotationSpeed * 0.01;
+
+            // Update balls
+            for (const ball of balls) {
+                ball.update();
+            }
+
+            // Resolve collisions
+            resolveCollisions();
+
+            // Draw
+            draw();
+        }
+
+        // Event listeners
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            createBalls();
+        });
+
+        speedInput.addEventListener('input', (e) => {
+            rotationSpeed = parseFloat(e.target.value);
+            speedValue.textContent = rotationSpeed.toFixed(1);
+        });
+
+        gravityInput.addEventListener('input', (e) => {
+            gravity = parseFloat(e.target.value);
+            gravityValue.textContent = gravity.toFixed(2);
+        });
+
+        countInput.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            countValue.textContent = val;
+            if (val > balls.length) {
+                createBalls();
+            }
+        });
+
+        bounceInput.addEventListener('input', (e) => {
+            bounceFactor = parseFloat(e.target.value);
+            bounceValue.textContent = bounceFactor.toFixed(2);
+        });
+
+        // Click to add ball
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            // Check if click is inside hexagon
+            const dx = x - centerX;
+            const dy = y - centerY;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            if (dist < hexSize * 0.95) {
+                const radius = 10 + Math.random() * 10;
+                balls.push(new Ball(x, y, radius));
+                countValue.textContent = balls.length;
+            }
+        });
+
+        // Initialize
+        createBalls();
+        update();
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            update();
+        }
+
+        animate();
+    </script>
+</body>
+</html>

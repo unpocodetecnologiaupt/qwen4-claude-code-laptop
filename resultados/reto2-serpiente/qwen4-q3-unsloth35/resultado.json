@@ -1,0 +1,40 @@
+{
+  "modelo": "qwen4-q3-unsloth35",
+  "reto": "reto2-serpiente",
+  "nombre_reto": "Serpiente",
+  "configuracion": "referencia3400",
+  "esfuerzo": "xhigh",
+  "sin_actividad": false,
+  "tiempo_total_s": 1342.0,
+  "tokens_escritos": 56761,
+  "segundos_escribiendo": 1148.5,
+  "velocidad_tok_s": 49.42,
+  "tokens_leidos": 61574,
+  "gpu_uso_promedio": 82.8,
+  "vram_max_mib": 7840.0,
+  "temp_max_c": 66.0,
+  "capas_gpu": "42/42",
+  "contexto": 65536,
+  "termino": true,
+  "se_acabo_el_tiempo": false,
+  "creo_index": true,
+  "falla_servidor": false,
+  "codigo_salida": 0,
+  "turnos": 39,
+  "resultado_agente": "success",
+  "herramientas": {
+    "Bash": 11,
+    "Write": 2,
+    "Read": 11,
+    "Edit": 9,
+    "Grep": 1
+  },
+  "texto_final": "Listo. La última duda abierta (la línea 461) está resuelta: es un `touchmove` registrado con `{ passive: false }`, así que su `preventDefault()` es válido y sirve para bloquear el scroll de la página durante la partida.\n\n## Entregable\n\n`C:\\AI\\trabajo-agente\\1e542ea0\\index.html` — 737 líneas, 25 KB. **Es el único archivo de la carpeta**; no se creó, modificó ni borró nada fuera de ella. Un solo archivo, sin librerías, sin red, sin rutas absolutas.\n\n## Qué contiene\n\n| Requisito | Implementación |\n|---|---|\n| Canvas a pantalla completa | `<canvas>` fijo al viewport, escalado por `devicePixelRatio` (tope 3) |\n| Flechas del teclado | Flechas y WASD; cola de 2 giros pendientes que **rechaza explícitamente el giro de 180°** |\n| Crece al comer | `snake.unshift()` sin `pop()` cuando la comida coincide |\n| Choca con pared o consigo misma | Both → `gameOver()`; la cola se excluye del test cuando no crece (evita la colisión falsa \"la cola sigue a la cabeza\") |\n| Volver a empezar | Botón en la pantalla de fin + tecla de reinicio |\n| Puntuación y mejor | HUD en vivo; récord persistente en `localStorage` envuelto en `try/catch` (falla-safe bajo `file://`) |\n| Botón de pausa | `#pauseBtn`, más auto-pausa al cambiar de pestaña o perder el foco |\n| Control de velocidad | Slider 1–10 (220 ms → 58 ms por paso) |\n\nExtras: swipe táctil, pantalla de victoria si llenas todo el tablero, tema oscuro neón, tablero congelado durante la partida y reescalado uniforme al redimensionar (nunca teletransporta",
+  "fallido": false,
+  "motivo_fallo": null,
+  "primera_version_min": 4.5,
+  "copias": {
+    "10min": true,
+    "20min": true
+  }
+}

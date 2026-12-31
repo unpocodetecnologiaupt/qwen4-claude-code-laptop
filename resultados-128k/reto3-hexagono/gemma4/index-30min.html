@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hexágono Animado</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #111;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        canvas {
+            display: block;
+        }
+        #controls {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 15px;
+            border-radius: 12px;
+            color: white;
+            user-select: none;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        .control-group {
+            margin-bottom: 12px;
+        }
+        label {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 6px;
+            color: #ccc;
+        }
+        input[type="range"] {
+            width: 160px;
+            cursor: pointer;
+            vertical-align: middle;
+        }
+        .value-display {
+            float: right;
+            font-weight: bold;
+            color: #0cf;
+        }
+        h3 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div id="controls">
+        <h3>Configuración</h3>
+        <div class="control-group">
+            <label>Giro <span id="val-rotation" class="value-display">0</span></label>
+            <input type="range" id="ctrl-rotation" min="0" max="0.1" step="0.001" value="0.02">
+        </div>
+        <div class="control-group">
+            <label>Gravedad <span id="val-gravity" class="value-display">0</span></label>
+            <input type="range" id="ctrl-gravity" min="0" max="1" step="0.01" value="0.25">
+        </div>
+        <div class="control-group">
+            <label>Pelotas <span id="val-count" class="value-display">0</span></label>
+            <input type="range" id="ctrl-count" min="1" max="100" step="1" value="15">
+        </div>
+        <div class="control-group">
+            <label>Rebote <span id="val-bounce" class="value-display">0</span></label>
+            <input type="range" id="ctrl-bounce" min="0" max="1" step="0.01" value="0.7">
+        </div>
+    </div>
+    <canvas id="canvas"></canvas>
+    <script>
+        // Logic will be inserted here in the next step
+    </script>
+</body>
+</html>

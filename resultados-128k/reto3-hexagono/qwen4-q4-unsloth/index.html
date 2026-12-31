@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Hexágono giratorio · pelotas de colores</title>
+<style>
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; overflow:hidden; background:#05060d; }
+  body{
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color:#e9edff; -webkit-font-smoothing:antialiased; user-select:none;
+  }
+  #c{ position:fixed; inset:0; display:block; touch-action:none; cursor:crosshair; }
+
+  #topbar{
+    position:fixed; top:0; left:0; right:0; padding:14px 18px;
+    display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;
+    pointer-events:none; text-shadow:0 2px 10px rgba(0,0,0,.7);
+  }
+  #topbar h1{ font-size:15px; font-weight:650; letter-spacing:.3px; opacity:.95; }
+  #topbar p{ font-size:12.5px; opacity:.6; }
+  #stat{ font-variant-numeric:tabular-nums; font-size:12px; opacity:.45; margin-left:auto; }
+
+  #panel{
+    position:fixed; left:50%; transform:translateX(-50%); bottom:14px;
+    display:flex; gap:16px 20px; flex-wrap:wrap; justify-content:center; align-items:flex-end;
+    padding:12px 16px; max-width:calc(100vw - 20px);
+    background:rgba(14,18,38,.62);
+    border:1px solid rgba(140,170,255,.18);
+    border-radius:14px;
+    backdrop-filter:blur(14px) saturate(140%);
+    -webkit-backdrop-filter:blur(14px) saturate(140%);
+    box-shadow:0 12px 40px rgba(0,0,0,.55);
+  }
+  .ctl{ display:flex; flex-direction:column; gap:5px; min-width:148px; }
+  .ctl .lab{
+    display:flex; justify-content:space-between; align-items:baseline;
+    font-size:11.5px; letter-spacing:.4px; text-transform:uppercase; opacity:.75;
+  }
+  .ctl .val{ font-variant-numeric:tabular-nums; font-size:12.5px; opacity:1; color:#9fc4ff; font-weight:600; }
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; width:100%; height:20px;
+    background:transparent; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track{
+    height:5px; border-radius:99px;
+    background:linear-gradient(90deg,#3d6bff,#7ad4ff);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.10);
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:16px; height:16px; margin-top:-5.5px;
+    border-radius:50%; background:#fff; border:2px solid #3d6bff;
+    box-shadow:0 2px 8px rgba(0,0,0,.6);
+  }
+  input[type=range]::-moz-range-track{
+    height:5px; border-radius:99px; background:linear-gradient(90deg,#3d6bff,#7ad4ff);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:14px; height:14px; border-radius:50%; background:#fff; border:2px solid #3d6bff;
+  }
+  .btns{ display:flex; gap:8px; align-items:center; }
+  button{
+    font:inherit; font-size:12.5px; font-weight:600; color:#e9edff;
+    padding:8px 14px; border-radius:10px; cursor:pointer;
+    background:rgba(90,130,255,.16); border:1px solid rgba(140,170,255,.28);
+    transition:background .15s, transform .08s;
+  }
+  button:hover{ background:rgba(90,130,255,.30); }
+  button:active{ transform:translateY(1px); }
+  button.on{ background:rgba(255,120,90,.28); border-color:rgba(255,150,120,.5); }
+
+  @media (max-width:640px){
+    .ctl{ min-width:128px; }
+    #topbar p{ display:none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="topbar">
+  <h1>Hexágono giratorio</h1>
+  <p>Haz clic (o arrastra) dentro del hexágono para soltar una pelota</p>
+  <span id="stat"></span>
+</div>
+
+<div id="panel">
+  <div class="ctl">
+    <span class="lab">Velocidad de giro <span class="val" id="oRot">0.60</span></span>
+    <input id="sRot" type="range" min="-3" max="3" step="0.05" value="0.6" />
+  </div>
+  <div class="ctl">
+    <span class="lab">Gravedad <span class="val" id="oGrav">1600</span></span>
+    <input id="sGrav" type="range" min="0" max="3200" step="20" value="1600" />
+  </div>
+  <div class="ctl">
+    <span class="lab">Pelotas <span class="val" id="oCount">60</span></span>
+    <input id="sCount" type="range" min="1" max="400" step="1" value="60" />
+  </div>
+  <div class="ctl">
+    <span class="lab">Rebote <span class="val" id="oBounce">0.60</span></span>
+    <input id="sBounce" type="range" min="0" max="1" step="0.01" value="0.6" />
+  </div>
+  <div class="btns">
+    <button id="btnPause" type="button">Pausa</button>
+    <button id="btnReset" type="button">Reiniciar</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------ *
+   *  Utilidades
+   * ------------------------------------------------------------------ */
+  var TAU = Math.PI * 2;
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  /* ------------------------------------------------------------------ *
+   *  DOM
+   * ------------------------------------------------------------------ */
+  var cvs = document.getElementById('c');
+  var ctx = cvs.getContext('2d', { alpha: false });
+
+  var sRot    = document.getElementById('sRot');
+  var sGrav   = document.getElementById('sGrav');
+  var sCount  = document.getElementById('sCount');
+  var sBounce = document.getElementById('sBounce');
+  var oRot    = document.getElementById('oRot');
+  var oGrav   = document.getElementById('oGrav');
+  var oCount  = document.getElementById('oCount');
+  var oBounce = document.getElementById('oBounce');
+  var btnPause = document.getElementById('btnPause');
+  var btnReset = document.getElementById('btnReset');
+  var statEl   = document.getElementById('stat');
+
+  /* ------------------------------------------------------------------ *
+   *  Parámetros de simulación
+   * ------------------------------------------------------------------ */
+  var CFG = {
+    rot: 0.6,          // rad / s  (angular del hexágono)
+    grav: 1600,        // px / s^2 (siempre hacia abajo de la pantalla)
+    bounce: 0.6,       // coeficiente de restitución 0..1
+    fill: 0.30,        // fracción de área que ocupan las pelotas
+    substeps: 4,       // subpasos mínimos por fotograma
+    iters: 4,          // iteraciones del solver de contactos
+    wallFriction: 0.45,// arrastre de la pared (rueda de hámster)
+    ballFriction: 0.10,
+    maxSpeed: 2600,
+    restThreshold: 40, // por debajo de esto el contacto se vuelve inelástico (estabilidad)
+    airDrag: 0.12
+  };
+
+  var W = 0, H = 0, DPR = 1;
+  var cx = 0, cy = 0, R = 0;   // centro y circunradio del hexágono
+  var BASE = 12;               // radio base de las pelotas
+  var angle = 0;               // giro actual
+  var paused = false;
+
+  var balls = [];
+  var nextHue = Math.random() * 360;
+
+  // Geometría del hexágono (recalculada en cada subpaso)
+  var px6 = new Float64Array(6), py6 = new Float64Array(6); // vértices
+  var nx6 = new Float64Array(6), ny6 = new Float64Array(6); // normales hacia dentro
+
+  /* ------------------------------------------------------------------ *
+   *  Geometría
+   * ------------------------------------------------------------------ */
+  function updateGeom() {
+    var i, j;
+    for (i = 0; i < 6; i++) {
+      var a = angle + i * (TAU / 6);
+      px6[i] = cx + R * Math.cos(a);
+      py6[i] = cy + R * Math.sin(a);
+    }
+    for (i = 0; i < 6; i++) {
+      j = (i + 1) % 6;
+      var mx = (px6[i] + px6[j]) * 0.5;
+      var my = (py6[i] + py6[j]) * 0.5;
+      var ix = cx - mx, iy = cy - my;
+      var L = Math.sqrt(ix * ix + iy * iy) || 1;
+      nx6[i] = ix / L; ny6[i] = iy / L;
+    }
+  }
+
+  // ¿está (x,y) dentro del hexágono, con un margen `pad`?
+  function insideHex(x, y, pad) {
+    for (var k = 0; k < 6; k++) {
+      if ((x - px6[k]) * nx6[k] + (y - py6[k]) * ny6[k] < pad) return false;
+    }
+    return true;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Pelotas
+   * ------------------------------------------------------------------ */
+  function radiusFor(n) {
+    var hexArea = 2.59807621135 * R * R;      // área de un hexágono regular
+    return clamp(Math.sqrt(hexArea * CFG.fill / (Math.max(1, n) * Math.PI)), 5, 46);
+  }
+
+  function refreshSizes() {
+    BASE = radiusFor(balls.length);
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i];
+      b.r = b.rs * BASE;
+      b.m = b.r * b.r;                         // masa ∝ área
+    }
+  }
+
+  function addBall(x, y, vx, vy) {
+    nextHue = (nextHue + 137.508) % 360;
+    balls.push({
+      x: x, y: y, vx: vx, vy: vy,
+      rs: rnd(0.72, 1.34), r: 10, m: 100,
+      hue: nextHue, rot: rnd(0, TAU), av: 0
+    });
+    var b = balls[balls.length - 1];
+    b.r = b.rs * BASE; b.m = b.r * b.r;
+  }
+
+  function spawnRandom() {
+    var ap = R * 0.8660254038;                 // apotema (círculo inscrito)
+    var lim = Math.max(1, ap - BASE * 1.5 - 2);
+    for (var t = 0; t < 70; t++) {
+      var a = Math.random() * TAU;
+      var d = Math.sqrt(Math.random()) * lim;
+      var x = cx + Math.cos(a) * d;
+      var y = cy + Math.sin(a) * d;
+      if (y > cy) y = cy - (y - cy) * 0.7;     // sesgo hacia arriba para que caigan
+      if (!insideHex(x, y, BASE * 1.45 + 2)) continue;
+      var ok = true;
+      for (var j = 0; j < balls.length; j++) {
+        var o = balls[j];
+        var dx = o.x - x, dy = o.y - y;
+        var rr = o.r + BASE * 1.05;
+        if (dx * dx + dy * dy < rr * rr) { ok = false; break; }
+      }
+      if (ok) { addBall(x, y, 0, 0); return; }
+    }
+    addBall(cx + rnd(-15, 15), cy - ap * 0.35, 0, 0);
+  }
+
+  function setCount(n) {
+    n = clamp(n | 0, 1, 400);
+    if (n < balls.length) balls.length = n;
+    if (n > balls.length) {
+      BASE = radiusFor(n);                     // tamaño correcto antes de sembrar
+      var guard = 0;
+      while (balls.length < n && guard++ < 5000) spawnRandom();
+    }
+    refreshSizes();
+  }
+
+  function reset() {
+    balls.length = 0;
+    angle = 0;
+    updateGeom();
+    var n = clamp(parseInt(sCount.value, 10) || 60, 1, 400);
+    BASE = radiusFor(n);
+    var guard = 0;
+    while (balls.length < n && guard++ < 5000) spawnRandom();
+    refreshSizes();
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Rejilla espacial (lista enlazada, sin asignaciones por fotograma)
+   * ------------------------------------------------------------------ */
+  var gw = 0, gh = 0, cell = 30;
+  var cellHead = null, cellNext = null;
+
+  function buildGrid() {
+    var n = balls.length;
+    cell = Math.max(10, 2.7 * BASE + 6);       // > 2 * radio máximo
+    var ngw = Math.max(1, Math.ceil((W + 2 * cell) / cell));
+    var ngh = Math.max(1, Math.ceil((H + 2 * cell) / cell));
+    if (cellHead === null || gw !== ngw || gh !== ngh) {
+      cellHead = new Int32Array(ngw * ngh);
+      gw = ngw; gh = ngh;
+    }
+    if (cellNext === null || cellNext.length < n) {
+      cellNext = new Int32Array(Math.max(128, n + 128));
+    }
+    cellHead.fill(-1);
+    for (var i = 0; i < n; i++) {
+      var b = balls[i];
+      var gx = ((b.x / cell) | 0) + 1;
+      var gy = ((b.y / cell) | 0) + 1;
+      if (gx < 0) gx = 0; else if (gx >= gw) gx = gw - 1;
+      if (gy < 0) gy = 0; else if (gy >= gh) gy = gh - 1;
+      var ci = gy * gw + gx;
+      cellNext[i] = cellHead[ci];
+      cellHead[ci] = i;
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Solver: pelotas <-> pelotas
+   * ------------------------------------------------------------------ */
+  function solveBalls(e) {
+    var n = balls.length;
+    for (var i = 0; i < n; i++) {
+      var a = balls[i];
+      var gx = clamp(((a.x / cell) | 0) + 1, 0, gw - 1);
+      var gy = clamp(((a.y / cell) | 0) + 1, 0, gh - 1);
+      for (var oy = -1; oy <= 1; oy++) {
+        var y2 = gy + oy; if (y2 < 0 || y2 >= gh) continue;
+        for (var ox = -1; ox <= 1; ox++) {
+          var x2 = gx + ox; if (x2 < 0 || x2 >= gw) continue;
+          for (var j = cellHead[y2 * gw + x2]; j !== -1; j = cellNext[j]) {
+            if (j <= i) continue;
+            var b = balls[j];
+            var dx = b.x - a.x, dy = b.y - a.y;
+            var rr = a.r + b.r;
+            var d2 = dx * dx + dy * dy;
+            if (d2 >= rr * rr) continue;
+
+            var d, nx, ny;
+            if (d2 < 1e-12) { a.x += 0.013; b.x -= 0.013; continue; }
+            d = Math.sqrt(d2); nx = dx / d; ny = dy / d;
+
+            var im1 = 1 / a.m, im2 = 1 / b.m, imS = im1 + im2;
+            var pen = rr - d;
+
+            // --- separación posicional (nunca se traslapan)
+            var ca = pen * (im1 / imS), cb = pen * (im2 / imS);
+            a.x -= nx * ca; a.y -= ny * ca;
+            b.x += nx * cb; b.y += ny * cb;
+
+            // --- impulso de velocidad
+            var rvx = b.vx - a.vx, rvy = b.vy - a.vy;
+            var vn = rvx * nx + rvy * ny;
+            if (vn < 0) {
+              var eEff = (vn < -CFG.restThreshold) ? e : 0;
+              var jn = -(1 + eEff) * vn / imS;
+              a.vx -= jn * im1 * nx; a.vy -= jn * im1 * ny;
+              b.vx += jn * im2 * nx; b.vy += jn * im2 * ny;
+
+              // fricción tangencial
+              var tx = -ny, ty = nx;
+              var vt = rvx * tx + rvy * ty;
+              var jt = -vt / imS;
+              var lim = CFG.ballFriction * Math.abs(jn);
+              if (jt > lim) jt = lim; else if (jt < -lim) jt = -lim;
+              a.vx -= jt * im1 * tx; a.vy -= jt * im1 * ty;
+              b.vx += jt * im2 * tx; b.vy += jt * im2 * ty;
+
+              // giro (cosmético)
+              var sp = vt / ((a.r + b.r) * 0.5);
+              a.av -= sp * 0.02; b.av += sp * 0.02;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Solver: pelotas <-> paredes móviles del hexágono
+   *  La pared tiene velocidad propia (v = ω × r), así que empuja y arrastra.
+   * ------------------------------------------------------------------ */
+  function solveWalls(om, e) {
+    var n = balls.length;
+    var mu = CFG.wallFriction;
+    for (var i = 0; i < n; i++) {
+      var b = balls[i];
+      var r = b.r;
+      for (var k = 0; k < 6; k++) {
+        var k2 = (k + 1) % 6;
+        var Ax = px6[k], Ay = py6[k];
+        var ex = px6[k2] - Ax, ey = py6[k2] - Ay;
+        var inx = nx6[k], iny = ny6[k];
+
+        var L2 = ex * ex + ey * ey;
+        var t = ((b.x - Ax) * ex + (b.y - Ay) * ey) / L2;
+        t = t < 0 ? 0 : (t > 1 ? 1 : t);
+        var cpx = Ax + ex * t, cpy = Ay + ey * t;
+
+        var dx = b.x - cpx, dy = b.y - cpy;
+        var d2 = dx * dx + dy * dy;
+        if (d2 >= r * r) continue;
+
+        var d = Math.sqrt(d2), nx, ny;
+        if (d > 1e-9) { nx = dx / d; ny = dy / d; } else { nx = inx; ny = iny; }
+        if (nx * inx + ny * iny < 0) { nx = inx; ny = iny; }   // nunca empujar hacia fuera
+
+        var pen = r - d;
+        b.x += nx * pen; b.y += ny * pen;
+
+        // velocidad del punto de la pared
+        var wvx = -om * (cpy - cy);
+        var wvy =  om * (cpx - cx);
+
+        var rvx = b.vx - wvx, rvy = b.vy - wvy;
+        var vn = rvx * nx + rvy * ny;
+        if (vn < 0) {
+          var eEff = (vn < -CFG.restThreshold) ? e : 0;
+          var jn = -(1 + eEff) * vn;
+          b.vx += jn * nx; b.vy += jn * ny;
+
+          var tx = -ny, ty = nx;
+          var vt = rvx * tx + rvy * ty;
+          var jt = -vt;
+          var lim = mu * Math.abs(jn);
+          if (jt > lim) jt = lim; else if (jt < -lim) jt = -lim;
+          b.vx += jt * tx; b.vy += jt * ty;
+
+          // rodar hacia la condición de rodamiento
+          b.av += (vt / r - b.av) * 0.25;
+        }
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Red de seguridad: ninguna pelota puede salir del hexágono
+   * ------------------------------------------------------------------ */
+  function hardContain(e) {
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i];
+      var inside = true;
+      for (var k = 0; k < 6; k++) {
+        if ((b.x - px6[k]) * nx6[k] + (b.y - py6[k]) * ny6[k] < 0) { inside = false; break; }
+      }
+      if (inside) continue;
+
+      // proyectar de vuelta dentro, sobre el borde más cercano
+      var best = Infinity, bx = 0, by = 0, bnx = 0, bny = 0;
+      for (var m = 0; m < 6; m++) {
+        var m2 = (m + 1) % 6;
+        var Ax = px6[m], Ay = py6[m];
+        var ex = px6[m2] - Ax, ey = py6[m2] - Ay;
+        var t = ((b.x - Ax) * ex + (b.y - Ay) * ey) / (ex * ex + ey * ey);
+        t = t < 0 ? 0 : (t > 1 ? 1 : t);
+        var qx = Ax + ex * t, qy = Ay + ey * t;
+        var ddx = b.x - qx, ddy = b.y - qy;
+        var dd = ddx * ddx + ddy * ddy;
+        if (dd < best) {
+          best = dd; bx = qx; by = qy; bnx = nx6[m]; bny = ny6[m];
+        }
+      }
+      b.x = bx + bnx * (b.r + 0.5);
+      b.y = by + bny * (b.r + 0.5);
+      var vn = b.vx * bnx + b.vy * bny;
+      if (vn < 0) { b.vx -= (1 + e) * vn * bnx; b.vy -= (1 + e) * vn * bny; }
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Paso de física
+   * ------------------------------------------------------------------ */
+  function physics(dt) {
+    var e = CFG.bounce;
+    var om = CFG.rot;
+    var maxS = CFG.maxSpeed, maxS2 = maxS * maxS;
+
+    // Subpasos adaptativos: ningún cuerpo debe recorrer más de ~7 px por
+    // subpaso, así una pelota rápida nunca atraviesa una pared.
+    var vmax = 0;
+    for (var q = 0; q < balls.length; q++) {
+      var qb = balls[q];
+      var qs = qb.vx * qb.vx + qb.vy * qb.vy;
+      if (qs > vmax) vmax = qs;
+    }
+    var sub = clamp(Math.ceil(Math.sqrt(vmax) * dt / 7), CFG.substeps, 8);
+    var h = dt / sub;
+    var damp = Math.exp(-CFG.airDrag * h);
+
+    for (var s = 0; s < sub; s++) {
+      angle += om * h;
+      updateGeom();
+
+      var n = balls.length, i, b;
+
+      // integrar (la gravedad SIEMPRE apunta hacia abajo de la pantalla)
+      for (i = 0; i < n; i++) {
+        b = balls[i];
+        b.vy += CFG.grav * h;
+        b.vx *= damp; b.vy *= damp;
+        b.x += b.vx * h; b.y += b.vy * h;
+        b.rot += b.av * h;
+        b.av *= 0.995;
+      }
+
+      for (var it = 0; it < CFG.iters; it++) {
+        buildGrid();
+        solveBalls(e);
+        solveWalls(om, e);
+        hardContain(e);
+      }
+
+      for (i = 0; i < n; i++) {
+        b = balls[i];
+        var sp2 = b.vx * b.vx + b.vy * b.vy;
+        if (sp2 > maxS2) { var f = maxS / Math.sqrt(sp2); b.vx *= f; b.vy *= f; }
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Sprites de pelotas (caché por tono)
+   * ------------------------------------------------------------------ */
+  var spriteCache = {};
+  function getSprite(hue) {
+    var key = Math.round(hue / 10) * 10 % 360;
+    var s = spriteCache[key];
+    if (s) return s;
+    var S = 128, r = S / 2;
+    var cv = document.createElement('canvas');
+    cv.width = S; cv.height = S;
+    var g = cv.getContext('2d');
+    var grad = g.createRadialGradient(r * 0.62, r * 0.54, r * 0.05, r, r, r * 1.02);
+    grad.addColorStop(0.00, 'hsl(' + key + ',100%,88%)');
+    grad.addColorStop(0.28, 'hsl(' + key + ',95%,68%)');
+    grad.addColorStop(0.75, 'hsl(' + key + ',88%,50%)');
+    grad.addColorStop(1.00, 'hsl(' + key + ',80%,32%)');
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(r, r, r - 1, 0, TAU); g.fill();
+    g.lineWidth = 2;
+    g.strokeStyle = 'hsla(' + key + ',90%,20%,0.55)';
+    g.stroke();
+    spriteCache[key] = cv;
+    return cv;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Dibujo
+   * ------------------------------------------------------------------ */
+  var bgGrad = null;
+  function drawBackground() {
+    if (!bgGrad) {
+      bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, '#0c1230');
+      bgGrad.addColorStop(0.55, '#070a1c');
+      bgGrad.addColorStop(1, '#04050c');
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function hexPath() {
+    ctx.beginPath();
+    ctx.moveTo(px6[0], py6[0]);
+    for (var i = 1; i < 6; i++) ctx.lineTo(px6[i], py6[i]);
+    ctx.closePath();
+  }
+
+  // Relleno interior: va DETRÁS de las pelotas para no lavar sus colores.
+  function drawHexFill() {
+    hexPath();
+    var rg = ctx.createRadialGradient(cx, cy, R * 0.04, cx, cy, R);
+    rg.addColorStop(0, 'rgba(96,140,255,0.16)');
+    rg.addColorStop(0.7, 'rgba(60,90,200,0.06)');
+    rg.addColorStop(1, 'rgba(20,30,80,0.02)');
+    ctx.fillStyle = rg;
+    ctx.fill();
+  }
+
+  // Paredes: van DELANTE, así las pelotas nunca tapan el borde del hexágono.
+  function drawHexWalls() {
+    hexPath();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(126,176,255,0.95)';
+    ctx.lineWidth = Math.max(3, R * 0.02);
+    ctx.shadowColor = 'rgba(80,150,255,0.9)';
+    ctx.shadowBlur = Math.max(14, R * 0.1);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = Math.max(1, R * 0.006);
+    ctx.stroke();
+
+    var vr = Math.max(2.5, R * 0.017);
+    ctx.fillStyle = 'rgba(198,226,255,0.95)';
+    for (var i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.arc(px6[i], py6[i], vr, 0, TAU);
+      ctx.fill();
+    }
+  }
+
+  function drawBalls() {
+    var i, b, ox, oy, rr;
+    ctx.fillStyle = 'rgba(0,0,0,0.15)';
+    for (i = 0; i < balls.length; i++) {
+      b = balls[i];
+      ctx.drawImage(getSprite(b.hue), b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+      if (b.r >= 11) {                       // marca de giro (sutil)
+        ox = Math.cos(b.rot) * b.r * 0.44;
+        oy = Math.sin(b.rot) * b.r * 0.44;
+        rr = b.r * 0.2;
+        ctx.beginPath(); ctx.arc(b.x + ox, b.y + oy, rr, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(b.x - ox, b.y - oy, rr, 0, TAU); ctx.fill();
+      }
+    }
+  }
+
+  function render() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    drawBackground();
+    updateGeom();
+    drawHexFill();
+    ctx.save();
+    // recorte suave al hexágono por si algo se escapa un fotograma
+    hexPath();
+    ctx.clip();
+    drawBalls();
+    ctx.restore();
+    drawHexWalls();
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Tamaño / redimensión
+   * ------------------------------------------------------------------ */
+  function resize() {
+    var oldR = R, oldCx = cx, oldCy = cy;
+
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(320, window.innerWidth);
+    H = Math.max(320, window.innerHeight);
+
+    cvs.width = Math.round(W * DPR);
+    cvs.height = Math.round(H * DPR);
+    cvs.style.width = W + 'px';
+    cvs.style.height = H + 'px';
+
+    var barH = 108, topH = 52, pad = 18;
+    var availW = W - pad * 2;
+    var availH = H - barH - topH - pad;
+    if (availH < 160) { availH = H - 40; topH = 0; }
+
+    cx = W / 2;
+    cy = topH + availH / 2;
+    R = Math.max(60, Math.min(availW * 0.48, availH * 0.5));
+
+    bgGrad = null;
+
+    if (oldR > 0 && balls.length) {
+      var s = R / oldR;
+      for (var i = 0; i < balls.length; i++) {
+        var b = balls[i];
+        b.x = cx + (b.x - oldCx) * s;
+        b.y = cy + (b.y - oldCy) * s;
+      }
+    }
+    updateGeom();
+    refreshSizes();
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Controles
+   * ------------------------------------------------------------------ */
+  function syncLabels() {
+    oRot.textContent = (+sRot.value).toFixed(2);
+    oGrav.textContent = Math.round(+sGrav.value);
+    oCount.textContent = balls.length;
+    oBounce.textContent = (+sBounce.value).toFixed(2);
+  }
+
+  sRot.addEventListener('input', function () { CFG.rot = +sRot.value; syncLabels(); });
+  sGrav.addEventListener('input', function () { CFG.grav = +sGrav.value; syncLabels(); });
+  sBounce.addEventListener('input', function () { CFG.bounce = +sBounce.value; syncLabels(); });
+  sCount.addEventListener('input', function () { setCount(+sCount.value); syncLabels(); });
+
+  btnReset.addEventListener('click', function () { reset(); syncLabels(); });
+  btnPause.addEventListener('click', function () {
+    paused = !paused;
+    btnPause.textContent = paused ? 'Seguir' : 'Pausa';
+    btnPause.classList.toggle('on', paused);
+  });
+
+  /* --- clic / arrastre dentro del hexágono: suelta una pelota --- */
+  var dragging = false, lastSpawn = 0;
+  function spawnAt(clientX, clientY) {
+    var rect = cvs.getBoundingClientRect();
+    var x = clientX - rect.left;
+    var y = clientY - rect.top;
+    updateGeom();
+    if (!insideHex(x, y, 2)) return false;
+    if (balls.length >= 400) return false;
+    var sp = (performance.now() - lastSpawn) / 1000;
+    if (sp < 0.045) return false;
+    lastSpawn = performance.now();
+    addBall(x, y, rnd(-40, 40), rnd(-20, 40));
+    refreshSizes();
+    sCount.value = Math.min(400, balls.length);
+    syncLabels();
+    return true;
+  }
+
+  cvs.addEventListener('pointerdown', function (ev) {
+    dragging = true;
+    if (cvs.setPointerCapture) { try { cvs.setPointerCapture(ev.pointerId); } catch (e) {} }
+    spawnAt(ev.clientX, ev.clientY);
+    ev.preventDefault();
+  });
+  cvs.addEventListener('pointermove', function (ev) {
+    if (dragging) spawnAt(ev.clientX, ev.clientY);
+  });
+  function endDrag() { dragging = false; }
+  cvs.addEventListener('pointerup', endDrag);
+  cvs.addEventListener('pointercancel', endDrag);
+  window.addEventListener('blur', endDrag);
+
+  /* ------------------------------------------------------------------ *
+   *  Bucle principal
+   * ------------------------------------------------------------------ */
+  var FIXED = 1 / 60;
+  var acc = 0, last = 0;
+  var fps = 60, statT = 0;
+
+  function frame(now) {
+    if (!last) last = now;
+    var dt = (now - last) / 1000;
+    last = now;
+    if (dt > 0.25) dt = 0.25;
+    if (dt > 0) fps += ((1 / dt) - fps) * 0.08;
+
+    if (!paused) {
+      acc += dt;
+      var steps = 0;
+      while (acc >= FIXED && steps < 5) { physics(FIXED); acc -= FIXED; steps++; }
+      if (steps === 5) acc = 0;
+    }
+
+    render();
+
+    statT += dt;
+    if (statT > 0.4) {
+      statT = 0;
+      statEl.textContent = balls.length + ' pelotas · ' + Math.round(fps) + ' fps';
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Arranque
+   * ------------------------------------------------------------------ */
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });
+
+  resize();
+  CFG.rot = +sRot.value;
+  CFG.grav = +sGrav.value;
+  CFG.bounce = +sBounce.value;
+  reset();
+  syncLabels();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+[
+  {
+    "contexto": 64,
+    "modelo": "qwen36",
+    "reto": "reto1-lluvia",
+    "nota": "El primer intento no funcionó: el modelo quiso guardar en /home/user/, fuera de su carpeta, se le negó el permiso y se rindió. Se reintentó pidiéndole usar rutas relativas, y funcionó."
+  },
+  {
+    "contexto": 64,
+    "modelo": "qwen35-4b-q8",
+    "reto": "reto1-lluvia",
+    "nota": "El primer intento no funcionó: el modelo quiso guardar en /app/, fuera de su carpeta, y se le negó el permiso. Se reintentó indicándole la ruta exacta de su carpeta, y funcionó."
+  },
+  {
+    "contexto": 64,
+    "modelo": "qwen35-4b",
+    "reto": "reto1-lluvia",
+    "nota": "El primer intento no funcionó: la plantilla de chat de este archivo rechazaba los mensajes de Claude Code. Se reintentó con la plantilla corregida."
+  },
+  {
+    "contexto": 64,
+    "modelo": "qwen35-4b",
+    "reto": "reto2-serpiente",
+    "nota": "El primer intento no funcionó: la plantilla de chat de este archivo rechazaba los mensajes de Claude Code. Se reintentó con la plantilla corregida."
+  },
+  {
+    "contexto": 128,
+    "modelo": "qwen35-4b",
+    "reto": "reto1-fuegos",
+    "nota": "El primer intento no funcionó: la plantilla de chat de este archivo rechazaba los mensajes de Claude Code. Se reintentó con la plantilla corregida."
+  },
+  {
+    "contexto": 128,
+    "modelo": "qwen35-4b",
+    "reto": "reto2-acuario",
+    "nota": "El primer intento no funcionó: la plantilla de chat de este archivo rechazaba los mensajes de Claude Code. Se reintentó con la plantilla corregida."
+  },
+  {
+    "contexto": 128,
+    "modelo": "qwen35-4b",
+    "reto": "reto3-hexagono",
+    "nota": "El primer intento no funcionó: la plantilla de chat de este archivo rechazaba los mensajes de Claude Code. Se reintentó con la plantilla corregida."
+  },
+  {
+    "contexto": 128,
+    "modelo": "qwen35-4b",
+    "reto": "reto1-fuegos",
+    "nota": "Un intento no funcionó porque el modelo quiso usar la herramienta Workflow, que pide una aprobación manual que aquí nadie puede dar. Se repitió, y funcionó."
+  },
+  {
+    "contexto": 128,
+    "modelo": "qwen4-q3-unsloth35",
+    "reto": "reto2-acuario",
+    "nota": "La primera corrida salió con la laptop frenada (29.96 tok/s, 32 min). Se repitió tras reiniciar y se muestra la repetición (42.34 tok/s, 18 min)."
+  },
+  {
+    "contexto": 128,
+    "modelo": "qwen4-q3-unsloth35",
+    "reto": "reto3-hexagono",
+    "nota": "La primera corrida salió con la laptop frenada (20.89 tok/s, 75 min). Se repitió tras reiniciar y se muestra la repetición (41.1 tok/s, 18 min)."
+  }
+]

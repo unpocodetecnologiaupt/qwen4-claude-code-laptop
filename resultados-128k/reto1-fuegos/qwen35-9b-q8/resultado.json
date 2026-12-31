@@ -1,0 +1,33 @@
+{
+  "modelo": "qwen35-9b-q8",
+  "reto": "reto1-fuegos",
+  "nombre_reto": "Fuegos artificiales",
+  "configuracion": "fit256",
+  "esfuerzo": "xhigh",
+  "sin_actividad": false,
+  "tiempo_total_s": 330.4,
+  "tokens_escritos": 5367,
+  "segundos_escribiendo": 304.1,
+  "velocidad_tok_s": 17.65,
+  "tokens_leidos": 19628,
+  "gpu_uso_promedio": 38.2,
+  "vram_max_mib": 7068.0,
+  "temp_max_c": 61.0,
+  "capas_gpu": "17/34",
+  "contexto": 131072,
+  "termino": true,
+  "se_acabo_el_tiempo": false,
+  "creo_index": true,
+  "falla_servidor": false,
+  "codigo_salida": 0,
+  "turnos": 2,
+  "resultado_agente": "success",
+  "herramientas": {
+    "Write": 1
+  },
+  "texto_final": "He creado el archivo `index.html` con un espectáculo de fuegos artificiales completo. Aquí tienes lo que incluye:\n\n## Características implementadas:\n\n1. **Escenario nocturno**: Ciudad con edificios de alturas variables junto al agua, con ventanas iluminadas que parpadean aleatoriamente.\n\n2. **Cohetes lanzados automáticamente**: Cada cierto tiempo se lanzan cohetes desde posiciones aleatorias en la parte inferior, suben dejando estela y explotan al llegar a la altura del agua.\n\n3. **Explosiones en chispas**:\n   - Partículas principales con gravedad y fricción\n   - Chispas brillantes (sparkles) con efecto de centelleo\n   - Colores variados usando HSL para mezcla dinámica\n\n4. **Reflejos en el agua**:\n   - Cada explosión crea reflejos en la superficie del agua\n   - Los reflejos se expanden y desvanecen con el tiempo\n   - Ondas animadas en la superficie del agua\n\n5. **Clic para lanzar**: Al hacer clic en cualquier lugar, se lanza un cohete desde un origen aleatorio en la parte inferior hacia el punto del clic. El ángulo se ajusta para que nunca supere 45 grados respecto a la vertical.\n\n6. **Botón \"Gran final\"**: Lanza 30 cohetes en 1.5 segundos (cada 50ms).\n\n7. **Estela del cohete**: Deja una estela brillante mientras sube.\n\n8. **Sin dependencias externas**: Todo es código nativo en un solo archivo.\n\nPara verlo, simplemente abre el archivo `index.html` en cualquier navegador moderno.",
+  "fallido": false,
+  "motivo_fallo": null,
+  "primera_version_min": 5.0,
+  "copias": {}
+}

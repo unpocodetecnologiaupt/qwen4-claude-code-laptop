@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Acuario Vivo</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#04121f;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-tap-highlight-color:transparent}
+  #tank{position:fixed;inset:0;display:block;touch-action:none;cursor:crosshair}
+
+  #panel{position:fixed;top:14px;left:14px;width:262px;z-index:10;color:#e9f7ff;
+    padding:12px 14px 13px;border-radius:16px;font-size:12.5px;user-select:none;
+    background:rgba(6,26,42,.55);border:1px solid rgba(255,255,255,.16);
+    box-shadow:0 12px 34px rgba(0,0,0,.42);backdrop-filter:blur(11px) saturate(1.25);
+    -webkit-backdrop-filter:blur(11px) saturate(1.25);
+    transition:opacity .28s ease,transform .28s ease}
+  #panel.hidden{opacity:0;transform:translateX(-118%);pointer-events:none}
+  #panel h1{margin:0 0 2px;font-size:14px;letter-spacing:.4px;display:flex;align-items:center;gap:7px}
+  #panel h1 .dot{width:9px;height:9px;border-radius:50%;background:#4fd1ff;box-shadow:0 0 10px #4fd1ff}
+  #panel .sub{opacity:.62;font-size:11px;margin:0 0 9px;line-height:1.35}
+  .row{margin:9px 0 0}
+  .row .lab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+  .row .lab b{font-weight:600;letter-spacing:.2px}
+  .row .lab span{font-variant-numeric:tabular-nums;opacity:.8;font-size:11.5px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;margin:0;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:4px;
+    background:linear-gradient(90deg,rgba(79,209,255,.85),rgba(79,209,255,.25))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-5px;
+    border-radius:50%;background:#eaf9ff;border:2px solid #4fd1ff;box-shadow:0 1px 5px rgba(0,0,0,.5)}
+  input[type=range]::-moz-range-track{height:5px;border-radius:4px;background:rgba(79,209,255,.45)}
+  input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#eaf9ff;border:2px solid #4fd1ff}
+
+  .meter{height:9px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:5px}
+  .meter>i{display:block;height:100%;width:0%;border-radius:6px;background:#39d98a;transition:width .18s linear,background .3s}
+  .btns{display:flex;gap:7px;margin-top:11px}
+  button{flex:1;font:inherit;font-size:12px;font-weight:600;color:#eaf9ff;cursor:pointer;
+    padding:8px 6px;border-radius:10px;border:1px solid rgba(255,255,255,.2);
+    background:rgba(255,255,255,.1);transition:background .18s,transform .08s}
+  button:hover{background:rgba(255,255,255,.2)}
+  button:active{transform:translateY(1px)}
+  #toggle{position:fixed;top:14px;left:14px;z-index:11;width:auto;flex:none;padding:9px 12px;
+    border-radius:12px;background:rgba(6,26,42,.6);border:1px solid rgba(255,255,255,.18);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .25s}
+  #toggle.on{opacity:1;pointer-events:auto}
+  #legend{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:8px;font-size:10.5px;opacity:.85}
+  #legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+  .foot{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12);
+    font-size:10.5px;opacity:.6;line-height:1.4}
+  @media (max-width:520px){#panel{width:calc(100vw - 28px);font-size:12px}}
+</style>
+</head>
+<body>
+<canvas id="tank"></canvas>
+
+<div id="panel">
+  <h1><span class="dot"></span> Acuario Vivo</h1>
+  <p class="sub">Haz clic (o arrastra) en el tanque para tirar comida.</p>
+
+  <div class="row">
+    <div class="lab"><b>Peces</b><span id="vFish">40</span></div>
+    <input id="sFish" type="range" min="4" max="160" step="1" value="40">
+  </div>
+
+  <div class="row">
+    <div class="lab"><b>Camarones limpiadores</b><span id="vShrimp">10</span></div>
+    <input id="sShrimp" type="range" min="0" max="40" step="1" value="10">
+  </div>
+
+  <div class="row">
+    <div class="lab"><b>Velocidad del tiempo</b><span id="vSpeed">×1.0</span></div>
+    <input id="sSpeed" type="range" min="0" max="1000" step="1" value="376">
+  </div>
+
+  <div class="row">
+    <div class="lab"><b>Suciedad del tanque</b><span id="vDirt">0%</span></div>
+    <div class="meter"><i id="mDirt"></i></div>
+  </div>
+
+  <div class="btns">
+    <button id="bDay" title="Cambiar entre día y noche (tecla D)">🌙 Noche</button>
+    <button id="bFeed" title="Tirar comida (tecla F)">🍤 Comida</button>
+    <button id="bHide" title="Ocultar panel (tecla H)">⚙</button>
+  </div>
+
+  <div id="legend"></div>
+  <div class="foot">Los camarones comen la mugre del vidrio, el suelo y el agua.<br>
+  Si ensucia más rápido de lo que limpian, el tanque se pone turbio.</div>
+</div>
+
+<button id="toggle" title="Mostrar panel">⚙ Controles</button>
+
+<script>
+"use strict";
+(function(){
+/* ============================================================
+   ACUARIO VIVO — canvas a pantalla completa, sin librerías
+   ============================================================ */
+
+/* ---------- utilidades ---------- */
+var TAU = Math.PI * 2;
+function rand(a, b){ return a + Math.random() * (b - a); }
+function randi(a, b){ return Math.floor(rand(a, b + 1)); }
+function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+function lerp(a, b, t){ return a + (b - a) * t; }
+function pick(arr){ return arr[(Math.random() * arr.length) | 0]; }
+function mixRGB(a, b, t){ return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+function rgb(c, a){
+  return a === undefined
+    ? "rgb(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + ")"
+    : "rgba(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + "," + a + ")";
+}
+function smoothstep(e0, e1, x){ var t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); }
+
+/* ---------- lienzo ---------- */
+var canvas = document.getElementById("tank");
+var ctx = canvas.getContext("2d", { alpha: false });
+var W = 0, H = 0, DPR = 1;
+
+var world = {
+  W: 0, H: 0,
+  surface: 0,   // y de la línea de agua
+  bed: 0,       // y donde empieza la grava
+  gravel: null  // pre-render de grava + rocas
+};
+
+/* ---------- estado global ---------- */
+var state = {
+  time: 0,          // tiempo de simulación (afectado por la velocidad)
+  speed: 1,         // multiplicador de velocidad
+  fishTarget: 40,
+  shrimpTarget: 10,
+  night: false,
+  nightT: 0,        // 0 = día, 1 = noche (transición animada)
+  paused: false
+};
+
+/* ---------- colecciones ---------- */
+var plants = [];
+var bubbles = [];
+var rays = [];
+var fish = [];
+var shrimp = [];
+var food = [];
+var grime = [];      // mugre: {x,y,r,type,a,seed}
+var sparkles = [];
+
+/* ============================================================
+   MAQUETACIÓN DEL MUNDO
+   ============================================================ */
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(320, window.innerWidth);
+  H = Math.max(320, window.innerHeight);
+  canvas.width  = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  canvas.style.width = W + "px";
+  canvas.style.height = H + "px";
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  world.W = W; world.H = H;
+  world.surface = Math.max(14, H * 0.035);
+  world.bed = H - clamp(H * 0.11, 46, 120);
+
+  buildGravel();
+  buildPlants();
+  buildRays();
+  buildScenery();
+  if (typeof onResizeWorld === "function") onResizeWorld();
+}
+
+/* ---------- grava y rocas (pre-render) ---------- */
+function buildGravel(){
+  var c = document.createElement("canvas");
+  c.width = Math.floor(W * DPR);
+  c.height = Math.floor(H * DPR);
+  var g = c.getContext("2d");
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  var bedY = world.bed;
+  // perfil ondulado del fondo
+  var pts = [], n = 26, i;
+  for (i = 0; i <= n; i++){
+    var x = (i / n) * W;
+    var y = bedY + Math.sin(i * 0.7) * 6 + Math.sin(i * 1.9 + 2) * 3.5;
+    pts.push([x, y]);
+  }
+  g.beginPath();
+  g.moveTo(0, H);
+  g.lineTo(0, pts[0][1]);
+  for (i = 0; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  g.lineTo(W, H);
+  g.closePath();
+  var gg = g.createLinearGradient(0, bedY - 12, 0, H);
+  gg.addColorStop(0, "#6b5a44");
+  gg.addColorStop(0.35, "#4a3d2e");
+  gg.addColorStop(1, "#221a12");
+  g.fillStyle = gg;
+  g.fill();
+
+  // granos
+  var count = Math.floor(W * H / 900);
+  for (i = 0; i < count; i++){
+    var px = Math.random() * W;
+    var py = bedY + Math.pow(Math.random(), 0.6) * (H - bedY) + 2;
+    if (py > H) continue;
+    var r = rand(1.1, 3.4);
+    var t = Math.random();
+    var col = t < 0.45 ? [124, 106, 82] : (t < 0.78 ? [92, 78, 60] : [160, 142, 112]);
+    g.fillStyle = rgb(col, rand(0.25, 0.75));
+    g.beginPath();
+    g.ellipse(px, py, r, r * rand(0.6, 0.95), rand(0, TAU), 0, TAU);
+    g.fill();
+  }
+  // highlight de la cresta
+  g.strokeStyle = "rgba(190,175,145,.28)";
+  g.lineWidth = 1.4;
+  g.beginPath();
+  g.moveTo(0, pts[0][1]);
+  for (i = 0; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  g.stroke();
+
+  world.gravel = c;
+  world.bedProfile = pts;
+}
+
+function bedYAt(x){
+  var pts = world.bedProfile;
+  if (!pts || !pts.length) return world.bed;
+  var n = pts.length - 1;
+  var f = clamp(x / world.W, 0, 1) * n;
+  var i = Math.floor(f);
+  var t = f - i;
+  var a = pts[i], b = pts[Math.min(n, i + 1)];
+  return a[1] + (b[1] - a[1]) * t;
+}
+
+/* ---------- decoración (rocas, troncos, aireador) ---------- */
+var rocks = [];
+var decor = [];
+function buildScenery(){
+  rocks.length = 0; decor.length = 0;
+  var clusters = 3;
+  for (var c = 0; c < clusters; c++){
+    var cx = W * (0.16 + 0.34 * c + rand(-0.08, 0.08));
+    var k = randi(2, 3);
+    for (var i = 0; i < k; i++){
+      rocks.push({
+        x: cx + rand(-W * 0.05, W * 0.05),
+        y: bedYAt(cx) + rand(-4, 10),
+        rx: rand(24, 62), ry: rand(14, 32),
+        rot: rand(-0.3, 0.3),
+        hue: rand(0.8, 1.15),
+        seed: Math.random() * 100
+      });
+    }
+  }
+  // aireador de burbujas
+  decor.push({ kind: "air", x: W * rand(0.72, 0.88), y: bedYAt(W * 0.8) + 6 });
+  // una maceta / cueva simple
+  decor.push({ kind: "pot", x: W * rand(0.3, 0.45), y: bedYAt(W * 0.35) + 8, r: rand(20, 30) });
+}
+
+function drawRocks(){
+  for (var i = 0; i < rocks.length; i++){
+    var r = rocks[i];
+    ctx.save();
+    ctx.translate(r.x, r.y);
+    ctx.rotate(r.rot);
+    var g = ctx.createLinearGradient(0, -r.ry, 0, r.ry);
+    g.addColorStop(0, rgb([116 * r.hue, 112 * r.hue, 104 * r.hue]));
+    g.addColorStop(1, rgb([46 * r.hue, 45 * r.hue, 44 * r.hue]));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    var n = 9;
+    for (var k = 0; k <= n; k++){
+      var a = (k / n) * TAU;
+      var wob = 1 + Math.sin(a * 3 + r.seed) * 0.14 + Math.sin(a * 5 + r.seed * 2) * 0.07;
+      var px = Math.cos(a) * r.rx * wob;
+      var py = Math.sin(a) * r.ry * wob;
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    // musgo / luz superior
+    ctx.globalAlpha = 0.20;
+    ctx.fillStyle = "#cfe8d8";
+    ctx.beginPath();
+    ctx.ellipse(-r.rx * 0.15, -r.ry * 0.45, r.rx * 0.55, r.ry * 0.34, 0, 0, TAU);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+}
+
+function drawDecor(t){
+  for (var i = 0; i < decor.length; i++){
+    var d = decor[i];
+    if (d.kind === "air"){
+      ctx.fillStyle = "rgba(30,34,38,.85)";
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(d.x - 26, d.y - 5, 52, 10, 5) : ctx.rect(d.x - 26, d.y - 5, 52, 10);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(180,200,210,.35)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    } else if (d.kind === "pot"){
+      ctx.fillStyle = "rgba(58,42,36,.9)";
+      ctx.beginPath();
+      ctx.ellipse(d.x, d.y, d.r, d.r * 0.55, 0, 0, TAU);
+      ctx.fill();
+    }
+  }
+}
+
+/* ---------- plantas ---------- */
+function buildPlants(){
+  plants.length = 0;
+  var n = clamp(Math.round(W / 120), 6, 18);
+  // racimos cerca de los bordes, como en un acuario real
+  var spots = [];
+  for (var i = 0; i < 5; i++){
+    var u = Math.random();
+    spots.push(W * (0.5 + (u < 0.5 ? -1 : 1) * Math.pow(Math.random(), 1.7) * 0.47));
+  }
+  for (i = 0; i < n; i++){
+    var type = pick(["kelp", "kelp", "grass", "broad", "bush"]);
+    var x = clamp(spots[i % spots.length] + rand(-42, 42), 8, W - 8);
+    var by = bedYAt(x) + 4;
+    var scale = rand(0.72, 1.35) * clamp(H / 760, 0.75, 1.3);
+    plants.push(makePlant(type, x, by, scale, Math.random() < 0.22));
+  }
+  plants.sort(function(a, b){ return a.layer - b.layer; });
+}
+
+function makePlant(type, x, y, scale, front){
+  var p = {
+    type: type, x: x, y: y, s: scale, front: front,
+    layer: front ? 2 : (y < world.bed + 6 ? 0 : 1),
+    ph: rand(0, TAU),
+    freq: rand(0.35, 0.7),
+    amp: rand(9, 26),
+    hue: rand(-14, 14),
+    leaves: []
+  };
+  if (type === "kelp"){
+    p.h = rand(150, 300) * scale;
+    p.segs = 12;
+    p.w = rand(9, 17) * scale;
+  } else if (type === "grass"){
+    p.h = rand(70, 150) * scale;
+    p.blades = randi(6, 11);
+    p.w = rand(3.5, 6) * scale;
+  } else if (type === "broad"){
+    p.h = rand(110, 200) * scale;
+    p.stems = randi(3, 5);
+    p.w = rand(10, 16) * scale;
+  } else { // bush
+    p.h = rand(90, 170) * scale;
+    p.blades = randi(10, 16);
+    p.w = rand(4, 7) * scale;
+  }
+  return p;
+}
+
+var _pts = [];
+function sway(i, p, t, len){
+  var k = i / len;
+  return Math.sin(t * p.freq * 2.1 + p.ph + k * 1.9) * p.amp * Math.pow(k, 1.5)
+       + Math.sin(t * p.freq * 0.7 + p.ph * 1.7) * p.amp * 0.35 * k;
+}
+
+function plantColor(p, dark){
+  var base = [46 + p.hue, 128 - p.hue * 0.4, 66];
+  if (dark) base = [base[0] * 0.55, base[1] * 0.6, base[2] * 0.6];
+  return base;
+}
+
+function drawPlant(p, t, dark){
+  var col = plantColor(p, dark);
+  var tip = [col[0] + 40, col[1] + 46, col[2] + 20];
+  var g;
+
+  if (p.type === "kelp"){
+    g = ctx.createLinearGradient(p.x, p.y, p.x, p.y - p.h);
+    g.addColorStop(0, rgb(col));
+    g.addColorStop(1, rgb(tip));
+    ctx.fillStyle = g;
+    _pts.length = 0;
+    for (var i = 0; i <= p.segs; i++) _pts.push([p.x + sway(i, p, t, p.segs), p.y - (i / p.segs) * p.h]);
+    ctx.beginPath();
+    ctx.moveTo(_pts[0][0] - p.w * 0.5, _pts[0][1]);
+    for (i = 1; i < _pts.length; i++){
+      var wgt = p.w * (1 - i / (p.segs + 1)) * (0.55 + 0.45 * Math.sin(i * 0.9 + t * 1.4));
+      ctx.lineTo(_pts[i][0] - wgt, _pts[i][1]);
+    }
+    for (i = _pts.length - 1; i >= 0; i--){
+      var wgt2 = p.w * (1 - i / (p.segs + 1)) * (0.55 + 0.45 * Math.sin(i * 0.9 + t * 1.4));
+      ctx.lineTo(_pts[i][0] + wgt2, _pts[i][1]);
+    }
+    ctx.closePath();
+    ctx.fill();
+    // hojitas
+    ctx.strokeStyle = rgb([col[0] + 20, col[1] + 30, col[2] + 10], 0.75);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (i = 0; i < _pts.length; i++) ctx.lineTo(_pts[i][0], _pts[i][1]);
+    ctx.stroke();
+
+  } else if (p.type === "grass" || p.type === "bush"){
+    ctx.strokeStyle = rgb(col);
+    ctx.lineCap = "round";
+    for (var b = 0; b < p.blades; b++){
+      var off = (b / (p.blades - 1) - 0.5) * 2;
+      var hh = p.h * (0.55 + 0.45 * Math.cos(off * 1.3));
+      ctx.lineWidth = p.w * (1 - Math.abs(off) * 0.35);
+      ctx.beginPath();
+      ctx.moveTo(p.x + off * 7, p.y);
+      for (var s = 1; s <= 6; s++){
+        var k = s / 6;
+        ctx.lineTo(
+          p.x + off * 7 + (sway(s, p, t, 6) * 0.55 + off * 26 * k),
+          p.y - hh * k
+        );
+      }
+      var lg = ctx.createLinearGradient(p.x, p.y, p.x, p.y - hh);
+      lg.addColorStop(0, rgb(col));
+      lg.addColorStop(1, rgb(tip));
+      ctx.strokeStyle = lg;
+      ctx.stroke();
+    }
+
+  } else { // broad: tallos con hojas anchas
+    for (var st = 0; st < p.stems; st++){
+      var so = (st / Math.max(1, p.stems - 1) - 0.5) * 2;
+      var sh = p.h * (0.7 + 0.3 * Math.cos(so));
+      var sx = p.x + so * 12, sy = p.y;
+      var ex = sx + sway(6, p, t, 6) * 0.7, ey = sy - sh;
+      ctx.strokeStyle = rgb([col[0] - 6, col[1] + 10, col[2] - 6]);
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(sx + so * 16, sy - sh * 0.55, ex, ey);
+      ctx.stroke();
+      for (var L = 1; L <= 4; L++){
+        var u = L / 4.6;
+        var lx = sx + (ex - sx) * u + Math.sin(u * 3 + t) * 3;
+        var ly = sy - sh * u;
+        var lw = p.w * (1.5 - u * 0.6), lh = lw * 0.46;
+        var ang = (so > 0 ? 0.5 : -0.5) + Math.sin(t * p.freq * 2 + L + p.ph) * 0.22;
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(ang * (so > 0 ? 1 : -1));
+        var bg = ctx.createLinearGradient(-lw, 0, lw, 0);
+        bg.addColorStop(0, rgb(col));
+        bg.addColorStop(1, rgb(tip));
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, lw, lh, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+}
+
+/* ---------- rayos de luz ---------- */
+function buildRays(){
+  rays.length = 0;
+  var n = clamp(Math.round(W / 210), 4, 9);
+  for (var i = 0; i < n; i++){
+    rays.push({
+      x: (i + rand(0.15, 0.85)) / n,
+      w: rand(28, 92),
+      skew: rand(-140, 140),
+      ph: rand(0, TAU),
+      sp: rand(0.12, 0.34),
+      drift: rand(10, 46)
+    });
+  }
+}
+
+function drawRays(t, nightT){
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  var topA = lerp(0.115, 0.055, nightT);
+  var colA = nightT > 0.5 ? [120, 170, 255] : [215, 245, 235];
+  for (var i = 0; i < rays.length; i++){
+    var r = rays[i];
+    var pulse = 0.55 + 0.45 * Math.sin(t * r.sp + r.ph);
+    var x = r.x * W + Math.sin(t * r.sp * 0.8 + r.ph) * r.drift;
+    var a = topA * pulse * (nightT > 0.5 ? 0.85 : 1);
+    var y0 = world.surface - 6, y1 = H * 0.94;
+    var g = ctx.createLinearGradient(x, y0, x + r.skew, y1);
+    g.addColorStop(0, rgb(colA, a));
+    g.addColorStop(0.45, rgb(colA, a * 0.5));
+    g.addColorStop(1, rgb(colA, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x - r.w * 0.32, y0);
+    ctx.lineTo(x + r.w * 0.32, y0);
+    ctx.lineTo(x + r.skew + r.w, y1);
+    ctx.lineTo(x + r.skew - r.w, y1);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------- cáusticas sobre la grava ---------- */
+function drawCaustics(t, nightT){
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  var a = lerp(0.10, 0.035, nightT);
+  ctx.strokeStyle = nightT > 0.5 ? "rgba(150,190,255," + a + ")" : "rgba(220,255,240," + a + ")";
+  ctx.lineWidth = 2.2;
+  var n = clamp(Math.round(W / 60), 8, 26);
+  for (var i = 0; i < n; i++){
+    var x = (i / n) * W + Math.sin(t * 0.5 + i) * 18;
+    var y = bedYAt(x) + 6 + Math.sin(t * 0.8 + i * 1.7) * 3;
+    var w = 22 + Math.sin(t * 1.3 + i * 2.1) * 12;
+    ctx.beginPath();
+    ctx.ellipse(x, y, Math.abs(w), 3.2, 0, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------- burbujas ---------- */
+function spawnBubble(x, y, r){
+  if (bubbles.length > 150) return;
+  bubbles.push({
+    x: x, y: y,
+    r: r || rand(1.6, 5.2),
+    vy: -rand(26, 62),
+    ph: rand(0, TAU),
+    wob: rand(5, 16),
+    a: rand(0.25, 0.6)
+  });
+}
+
+function updateBubbles(dt, t){
+  // fuente del aireador
+  if (decor.length && Math.random() < dt * 22){
+    var d = decor[0];
+    if (d.kind === "air") spawnBubble(d.x + rand(-22, 22), d.y - 4, rand(1.4, 4.4));
+  }
+  if (Math.random() < dt * 3) spawnBubble(rand(10, W - 10), world.bed + rand(-4, 8), rand(1.2, 3));
+
+  for (var i = bubbles.length - 1; i >= 0; i--){
+    var b = bubbles[i];
+    b.y += b.vy * dt;
+    b.vy = Math.max(b.vy - 12 * dt, -95);
+    b.x += Math.sin(t * 2.2 + b.ph) * b.wob * dt;
+    b.r += dt * 0.5;
+    if (b.y - b.r <= world.surface + 2){
+      // reventón: pequeña onda
+      bubbles.splice(i, 1);
+      if (Math.random() < 0.35) ripple(b.x, world.surface + 2, b.r * 3);
+    }
+  }
+}
+
+function drawBubbles(){
+  ctx.save();
+  for (var i = 0; i < bubbles.length; i++){
+    var b = bubbles[i];
+    var g = ctx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.35, b.r * 0.1, b.x, b.y, b.r);
+    g.addColorStop(0, "rgba(255,255,255," + (b.a * 0.75) + ")");
+    g.addColorStop(0.6, "rgba(200,235,255," + (b.a * 0.16) + ")");
+    g.addColorStop(1, "rgba(255,255,255," + (b.a * 0.42) + ")");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255," + (b.a * 0.5) + ")";
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0.6, 2.1);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------- ondas en la superficie ---------- */
+var ripples = [];
+function ripple(x, y, r){
+  if (ripples.length > 40) return;
+  ripples.push({ x: x, y: y, r: r || 4, a: 0.5 });
+}
+function updateRipples(dt){
+  for (var i = ripples.length - 1; i >= 0; i--){
+    var p = ripples[i];
+    p.r += 42 * dt;
+    p.a -= 0.9 * dt;
+    if (p.a <= 0) ripples.splice(i, 1);
+  }
+}
+function drawRipples(){
+  ctx.save();
+  ctx.strokeStyle = "rgba(220,245,255,.5)";
+  for (var i = 0; i < ripples.length; i++){
+    var p = ripples[i];
+    ctx.globalAlpha = clamp(p.a, 0, 1) * 0.7;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, p.r, p.r * 0.28, 0, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------- fondo / agua ---------- */
+var DAY = { top: [46, 178, 205], mid: [16, 118, 158], bot: [6, 52, 78] };
+var NIGHT = { top: [16, 56, 92], mid: [9, 38, 68], bot: [3, 17, 32] };
+
+var MURK = [92, 96, 48];
+function drawWater(t, nightT){
+  var dk = (dirtLevel || 0) * 0.62;
+  var top = mixRGB(mixRGB(DAY.top, NIGHT.top, nightT), MURK, dk);
+  var mid = mixRGB(mixRGB(DAY.mid, NIGHT.mid, nightT), MURK, dk * 0.9);
+  var bot = mixRGB(mixRGB(DAY.bot, NIGHT.bot, nightT), MURK, dk * 0.7);
+  var g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, rgb(top));
+  g.addColorStop(0.55, rgb(mid));
+  g.addColorStop(1, rgb(bot));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // resplandor superior (sol o luna)
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  var gx = W * (nightT > 0.5 ? 0.68 : 0.5);
+  var rg = ctx.createRadialGradient(gx, -H * 0.12, 10, gx, -H * 0.12, H * 0.85);
+  var gc = nightT > 0.5 ? [110, 160, 240] : [255, 246, 205];
+  rg.addColorStop(0, rgb(gc, lerp(0.42, 0.20, nightT)));
+  rg.addColorStop(1, rgb(gc, 0));
+  ctx.fillStyle = rg;
+  ctx.fillRect(0, 0, W, H * 0.8);
+  ctx.restore();
+
+  // pared trasera lejana
+  ctx.fillStyle = rgb(mixRGB([10, 70, 96], [4, 20, 38], nightT), 0.35);
+  ctx.fillRect(0, world.surface, W, world.bed - world.surface);
+}
+
+function drawSurface(t, nightT){
+  var y = world.surface;
+  ctx.save();
+  var g = ctx.createLinearGradient(0, 0, 0, y + 26);
+  var c = nightT > 0.5 ? [120, 170, 230] : [225, 250, 255];
+  g.addColorStop(0, rgb(c, 0.55));
+  g.addColorStop(1, rgb(c, 0));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, y + 26);
+
+  ctx.strokeStyle = rgb(c, 0.5);
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (var x = 0; x <= W; x += 8){
+    var yy = y + Math.sin(x * 0.021 + t * 1.5) * 2.6 + Math.sin(x * 0.007 - t * 0.9) * 3.4;
+    if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+  }
+  ctx.stroke();
+
+  // destellos que corren por la superficie
+  ctx.globalCompositeOperation = "lighter";
+  for (var i = 0; i < 7; i++){
+    var sx = ((t * (18 + i * 7) + i * 260) % (W + 260)) - 130;
+    var sy = y + 4 + Math.sin(t * 2 + i) * 3;
+    var sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, 60);
+    sg.addColorStop(0, rgb(c, 0.20));
+    sg.addColorStop(1, rgb(c, 0));
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, 60, 9, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawVignette(nightT){
+  ctx.save();
+  var g = ctx.createRadialGradient(W * 0.5, H * 0.45, Math.min(W, H) * 0.28, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
+  g.addColorStop(0, "rgba(0,0,0,0)");
+  g.addColorStop(1, "rgba(0,0,0," + lerp(0.42, 0.62, nightT) + ")");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  // borde del cristal
+  ctx.strokeStyle = "rgba(255,255,255,.07)";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(4, 4, W - 8, H - 8);
+  ctx.restore();
+}
+
+/* ---------- chispas bioluminiscentes (noche) ---------- */
+function updateSparkles(dt, nightT){
+  if (nightT > 0.35 && sparkles.length < 46 && Math.random() < dt * 26 * nightT){
+    sparkles.push({ x: rand(0, W), y: rand(world.surface + 10, world.bed), r: rand(0.8, 2.4), a: 0, life: rand(1.6, 4) });
+  }
+  for (var i = sparkles.length - 1; i >= 0; i--){
+    var s = sparkles[i];
+    s.life -= dt;
+    s.y -= dt * 6;
+    s.a = Math.sin(clamp(1 - s.life / 4, 0, 1) * Math.PI) * 0.9;
+    if (s.life <= 0) sparkles.splice(i, 1);
+  }
+}
+function drawSparkles(){
+  if (!sparkles.length) return;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  for (var i = 0; i < sparkles.length; i++){
+    var s = sparkles[i];
+    ctx.fillStyle = "rgba(150,235,255," + (s.a * 0.55) + ")";
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------- bucle principal ---------- */
+var lastT = 0;
+function frame(now){
+  var dtReal = lastT ? (now - lastT) / 1000 : 0.016;
+  lastT = now;
+  dtReal = clamp(dtReal, 0, 0.05);
+  var dt = state.paused ? 0 : dtReal * state.speed;
+  state.time += dt;
+  var t = state.time;
+
+  // transición día / noche
+  var target = state.night ? 1 : 0;
+  state.nightT += (target - state.nightT) * clamp(dtReal * 1.6, 0, 1);
+
+  updateDirt(dt);
+  updateFood(dt);
+  updateFish(dt);
+  updateShrimp(dt);
+  updateBubbles(dt, t);
+  updateRipples(dt);
+  updateSparkles(dt, state.nightT);
+  uiTick(dtReal);
+
+  render(t);
+  requestAnimationFrame(frame);
+}
+
+function render(t){
+  var nt = state.nightT;
+  var i;
+  drawWater(t, nt);
+  drawRays(t, nt);
+
+  // vegetación del fondo
+  for (i = 0; i < plants.length; i++) if (!plants[i].front && plants[i].layer === 0) drawPlant(plants[i], t, nt > 0.6);
+
+  if (world.gravel) ctx.drawImage(world.gravel, 0, 0, W, H);
+  drawDecor(t);
+  drawRocks();
+  drawBedGrime();
+  drawCaustics(t, nt);
+
+  for (i = 0; i < plants.length; i++) if (!plants[i].front && plants[i].layer === 1) drawPlant(plants[i], t, nt > 0.6);
+
+  drawFloatGrime();
+  drawSparkles();
+  drawFishAll();
+  for (i = 0; i < shrimp.length; i++) drawShrimp(shrimp[i]);
+  drawFood();
+  // vegetación en primer plano (da profundidad)
+  ctx.save();
+  ctx.globalAlpha = 0.92;
+  for (i = 0; i < plants.length; i++) if (plants[i].front) drawPlant(plants[i], t, true);
+  ctx.restore();
+  drawBubbles();
+  drawRipples();
+  drawSurface(t, nt);
+  drawMurk(nt);
+  drawGlassGrime(nt);
+  drawVignette(nt);
+}
+
+/* ============================================================
+   PECES — especies, banco (schooling), dibujo procedural
+   ============================================================ */
+var gradCache = new Map();
+function cachedGrad(key, make){
+  var g = gradCache.get(key);
+  if (!g){
+    g = make();
+    gradCache.set(key, g);
+    if (gradCache.size > 800) gradCache.clear();
+  }
+  return g;
+}
+
+/* --- helpers de dibujo --- */
+function eyeDot(c, x, y, r){
+  c.fillStyle = "#0b1116";
+  c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+  c.fillStyle = "rgba(255,255,255,.9)";
+  c.beginPath(); c.arc(x - r * 0.32, y - r * 0.34, r * 0.38, 0, TAU); c.fill();
+}
+
+function tailShape(c, x, y, ang, len, spread, fill, stroke, twoLobe){
+  c.save();
+  c.translate(x, y);
+  c.rotate(ang);
+  c.beginPath();
+  c.moveTo(0, 0);
+  if (twoLobe){
+    c.quadraticCurveTo(-len * 0.55, -spread * len * 0.5, -len, -spread * len * 0.72);
+    c.quadraticCurveTo(-len * 0.66, -spread * len * 0.12, -len * 0.5, 0);
+    c.quadraticCurveTo(-len * 0.66, spread * len * 0.12, -len, spread * len * 0.72);
+    c.quadraticCurveTo(-len * 0.55, spread * len * 0.5, 0, 0);
+  } else {
+    c.quadraticCurveTo(-len * 0.4, -spread * len * 0.5, -len, -spread * len * 0.82);
+    c.quadraticCurveTo(-len * 0.58, 0, -len, spread * len * 0.82);
+    c.quadraticCurveTo(-len * 0.4, spread * len * 0.5, 0, 0);
+  }
+  c.closePath();
+  c.fillStyle = fill;
+  c.fill();
+  if (stroke){ c.strokeStyle = stroke; c.lineWidth = 0.9; c.stroke(); }
+  c.restore();
+}
+
+function dorsalFin(c, x, y, len, h, ang, fill){
+  c.save();
+  c.translate(x, y);
+  c.rotate(ang);
+  c.beginPath();
+  c.moveTo(len * 0.5, 0);
+  c.quadraticCurveTo(0, -h * 1.25, -len * 0.5, -h * 0.15);
+  c.quadraticCurveTo(-len * 0.1, h * 0.25, len * 0.5, 0);
+  c.closePath();
+  c.fillStyle = fill;
+  c.fill();
+  c.restore();
+}
+
+function pectoralFin(c, x, y, len, ang, fill){
+  c.save();
+  c.translate(x, y);
+  c.rotate(ang);
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.quadraticCurveTo(-len * 0.5, len * 0.35, -len, len * 0.1);
+  c.quadraticCurveTo(-len * 0.5, -len * 0.12, 0, 0);
+  c.closePath();
+  c.fillStyle = fill;
+  c.fill();
+  c.restore();
+}
+
+/* --- 1. TETRA NEÓN: pequeño, esbelto, banda cian y cola roja --- */
+function artNeon(c, L, h, wv, tw, f){
+  var k = "neon" + (L | 0);
+  var g = cachedGrad(k, function(){
+    var gg = c.createLinearGradient(0, -h, 0, h);
+    gg.addColorStop(0, "#1d6fae");
+    gg.addColorStop(0.42, "#6fc9ef");
+    gg.addColorStop(0.62, "#d9f4ff");
+    gg.addColorStop(1, "#ff5a63");
+    return gg;
+  });
+  var bend = wv * h * 0.34;
+  // cola
+  tailShape(c, -L * 0.42, bend * 1.5, tw * 0.5, L * 0.24, 0.85,
+    "rgba(150,225,255,.55)", "rgba(220,250,255,.5)");
+  // aletas
+  dorsalFin(c, -L * 0.02, -h * 0.92 + bend * 0.5, L * 0.26, h * 0.55, -0.15, "rgba(120,200,240,.6)");
+  pectoralFin(c, L * 0.1, h * 0.35, L * 0.2, 0.5 + wv * 0.35, "rgba(200,240,255,.5)");
+  // cuerpo
+  c.beginPath();
+  c.moveTo(L * 0.5, 0);
+  c.bezierCurveTo(L * 0.34, -h, L * 0.02, -h * 1.02, -L * 0.2, -h * 0.5 + bend);
+  c.bezierCurveTo(-L * 0.32, -h * 0.28 + bend, -L * 0.38, -h * 0.12 + bend * 1.6, -L * 0.44, bend * 1.6);
+  c.bezierCurveTo(-L * 0.38, h * 0.12 + bend * 1.6, -L * 0.32, h * 0.28 + bend, -L * 0.2, h * 0.5 + bend);
+  c.bezierCurveTo(L * 0.02, h * 1.02, L * 0.34, h, L * 0.5, 0);
+  c.closePath();
+  c.fillStyle = g;
+  c.fill();
+  // banda neón
+  c.strokeStyle = "rgba(120,255,255,.95)";
+  c.lineWidth = Math.max(1, h * 0.2);
+  c.beginPath();
+  c.moveTo(L * 0.36, -h * 0.12);
+  c.quadraticCurveTo(0, -h * 0.2 + bend * 0.6, -L * 0.4, bend * 1.2);
+  c.stroke();
+  // mancha roja posterior
+  c.fillStyle = "rgba(255,70,86,.85)";
+  c.beginPath();
+  c.ellipse(-L * 0.26, h * 0.16 + bend * 0.9, L * 0.15, h * 0.34, 0, 0, TAU);
+  c.fill();
+  eyeDot(c, L * 0.36, -h * 0.2, Math.max(1.1, h * 0.2));
+}
+
+/* --- 2. GUPPY: cuerpo dorado con cola en abanico enorme --- */
+function artGuppy(c, L, h, wv, tw, f){
+  var k = "gup" + (L | 0);
+  var g = cachedGrad(k, function(){
+    var gg = c.createLinearGradient(0, -h, 0, h);
+    gg.addColorStop(0, "#e8913a");
+    gg.addColorStop(0.5, "#ffcf6e");
+    gg.addColorStop(1, "#fff0c9");
+    return gg;
+  });
+  var bend = wv * h * 0.3;
+  // cola en abanico
+  var tl = L * 0.62;
+  c.save();
+  c.translate(-L * 0.4, bend * 1.4);
+  c.rotate(tw * 0.45);
+  var tg = cachedGrad("gupt" + (L | 0), function(){
+    var gg = c.createLinearGradient(0, 0, -tl, 0);
+    gg.addColorStop(0, "rgba(255,190,90,.85)");
+    gg.addColorStop(0.45, "rgba(255,120,90,.7)");
+    gg.addColorStop(0.8, "rgba(140,110,235,.65)");
+    gg.addColorStop(1, "rgba(90,200,255,.55)");
+    return gg;
+  });
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.quadraticCurveTo(-tl * 0.5, -tl * 0.75, -tl * 0.95, -tl * 0.6);
+  c.quadraticCurveTo(-tl * 1.05, 0, -tl * 0.95, tl * 0.6);
+  c.quadraticCurveTo(-tl * 0.5, tl * 0.75, 0, 0);
+  c.closePath();
+  c.fillStyle = tg;
+  c.fill();
+  c.strokeStyle = "rgba(60,40,90,.4)";
+  c.lineWidth = 0.8;
+  c.stroke();
+  // motas de la cola
+  c.fillStyle = "rgba(40,25,60,.4)";
+  for (var i = 0; i < 5; i++){
+    var a = -0.9 + i * 0.45;
+    c.beginPath();
+    c.arc(-tl * 0.62 * Math.cos(a * 0.6), tl * 0.55 * Math.sin(a), tl * 0.055, 0, TAU);
+    c.fill();
+  }
+  c.restore();
+  // aletas
+  dorsalFin(c, -L * 0.05, -h * 0.9 + bend * 0.5, L * 0.22, h * 0.5, -0.2, "rgba(255,180,110,.55)");
+  pectoralFin(c, L * 0.08, h * 0.4, L * 0.19, 0.55 + wv * 0.4, "rgba(255,235,200,.5)");
+  // cuerpo
+  c.beginPath();
+  c.moveTo(L * 0.5, 0);
+  c.bezierCurveTo(L * 0.36, -h * 0.95, L * 0.05, -h, -L * 0.18, -h * 0.52 + bend);
+  c.bezierCurveTo(-L * 0.3, -h * 0.3 + bend, -L * 0.36, -h * 0.12 + bend * 1.5, -L * 0.42, bend * 1.5);
+  c.bezierCurveTo(-L * 0.36, h * 0.12 + bend * 1.5, -L * 0.3, h * 0.3 + bend, -L * 0.18, h * 0.52 + bend);
+  c.bezierCurveTo(L * 0.05, h, L * 0.36, h * 0.95, L * 0.5, 0);
+  c.closePath();
+  c.fillStyle = g;
+  c.fill();
+  // iridiscencias
+  c.fillStyle = "rgba(90,220,255,.35)";
+  for (var s = 0; s < 4; s++){
+    c.beginPath();
+    c.ellipse(L * (0.16 - s * 0.16), -h * 0.1 + bend * (0.3 + s * 0.2), L * 0.05, h * 0.22, 0, 0, TAU);
+    c.fill();
+  }
+  eyeDot(c, L * 0.37, -h * 0.22, Math.max(1.1, h * 0.22));
+}
+
+/* --- 3. ESCALAR: disco alto, rayas negras y filamentos --- */
+function artAngelfish(c, L, h, wv, tw, f){
+  var k = "ang" + (L | 0);
+  var g = cachedGrad(k, function(){
+    var gg = c.createLinearGradient(0, -h, 0, h);
+    gg.addColorStop(0, "#8fa3ae");
+    gg.addColorStop(0.35, "#e9f1f5");
+    gg.addColorStop(0.75, "#fbfdfe");
+    gg.addColorStop(1, "#f0e2c4");
+    return gg;
+  });
+  var bend = wv * h * 0.14;
+  // aletas dorsal y anal muy largas
+  c.fillStyle = "rgba(225,235,242,.72)";
+  c.beginPath();
+  c.moveTo(L * 0.16, -h * 0.72);
+  c.quadraticCurveTo(-L * 0.05, -h * 1.9 - bend, -L * 0.34, -h * 0.5 + bend);
+  c.quadraticCurveTo(-L * 0.12, -h * 0.8, L * 0.16, -h * 0.72);
+  c.closePath(); c.fill();
+  c.beginPath();
+  c.moveTo(L * 0.14, h * 0.72);
+  c.quadraticCurveTo(-L * 0.08, h * 1.95 - bend, -L * 0.32, h * 0.5 + bend);
+  c.quadraticCurveTo(-L * 0.1, h * 0.8, L * 0.14, h * 0.72);
+  c.closePath(); c.fill();
+  // filamentos ventrales
+  c.strokeStyle = "rgba(240,246,250,.75)";
+  c.lineWidth = Math.max(1, L * 0.035);
+  c.lineCap = "round";
+  c.beginPath();
+  c.moveTo(L * 0.16, h * 0.6);
+  c.quadraticCurveTo(L * 0.1 + Math.sin(wv) * L * 0.1, h * 1.5, L * 0.02 + Math.sin(wv + 1) * L * 0.16, h * 2.35);
+  c.stroke();
+  c.beginPath();
+  c.moveTo(L * 0.24, h * 0.58);
+  c.quadraticCurveTo(L * 0.2 + Math.sin(wv + 0.6) * L * 0.08, h * 1.35, L * 0.16 + Math.sin(wv + 1.6) * L * 0.12, h * 2.0);
+  c.stroke();
+  // cola
+  tailShape(c, -L * 0.36, bend, tw * 0.4, L * 0.3, 0.7, "rgba(226,238,245,.7)", "rgba(255,255,255,.35)");
+  // cuerpo en disco
+  c.beginPath();
+  c.moveTo(L * 0.46, 0);
+  c.bezierCurveTo(L * 0.4, -h * 0.85, L * 0.05, -h * 1.05, -L * 0.16, -h * 0.6 + bend);
+  c.bezierCurveTo(-L * 0.28, -h * 0.3 + bend, -L * 0.3, -h * 0.12 + bend * 1.4, -L * 0.36, bend * 1.4);
+  c.bezierCurveTo(-L * 0.3, h * 0.12 + bend * 1.4, -L * 0.28, h * 0.3 + bend, -L * 0.16, h * 0.6 + bend);
+  c.bezierCurveTo(L * 0.05, h * 1.05, L * 0.4, h * 0.85, L * 0.46, 0);
+  c.closePath();
+  c.fillStyle = g;
+  c.fill();
+  // rayas verticales
+  c.save();
+  c.clip();
+  c.fillStyle = "rgba(38,44,52,.72)";
+  for (var i = 0; i < 3; i++){
+    var bx = L * (0.2 - i * 0.24);
+    c.save();
+    c.translate(bx, 0);
+    c.rotate(0.16);
+    c.beginPath();
+    c.ellipse(0, 0, L * 0.055, h * 1.2, 0, 0, TAU);
+    c.fill();
+    c.restore();
+  }
+  // ojo con anillo
+  c.fillStyle = "rgba(30,36,44,.5)";
+  c.beginPath(); c.arc(L * 0.32, -h * 0.16, h * 0.3, 0, TAU); c.fill();
+  c.restore();
+  // aleta pectoral
+  pectoralFin(c, L * 0.12, h * 0.3, L * 0.24, 0.4 + wv * 0.5, "rgba(240,248,252,.6)");
+  eyeDot(c, L * 0.33, -h * 0.18, Math.max(1.3, h * 0.15));
+}
+
+/* --- 4. PEZ DORADO / COMETA: rechoncho con cola de velo --- */
+function artGoldfish(c, L, h, wv, tw, f){
+  var k = "gold" + (L | 0);
+  var g = cachedGrad(k, function(){
+    var gg = c.createLinearGradient(0, -h, 0, h);
+    gg.addColorStop(0, "#e8501c");
+    gg.addColorStop(0.42, "#ff9b3d");
+    gg.addColorStop(0.78, "#ffd9a1");
+    gg.addColorStop(1, "#fff6e8");
+    return gg;
+  });
+  var bend = wv * h * 0.3;
+  // cola de velo (dos lóbulos largos)
+  var tl = L * 0.66;
+  c.save();
+  c.translate(-L * 0.4, bend * 1.5);
+  c.rotate(tw * 0.42);
+  var tg = cachedGrad("goldt" + (L | 0), function(){
+    var gg = c.createLinearGradient(0, 0, -tl, 0);
+    gg.addColorStop(0, "rgba(255,150,60,.9)");
+    gg.addColorStop(0.6, "rgba(255,110,50,.6)");
+    gg.addColorStop(1, "rgba(255,220,180,.35)");
+    return gg;
+  });
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.bezierCurveTo(-tl * 0.4, -tl * 0.55, -tl * 0.8, -tl * 0.62 + Math.sin(wv) * tl * 0.1, -tl, -tl * 0.34);
+  c.quadraticCurveTo(-tl * 0.6, -tl * 0.05, -tl * 0.52, 0);
+  c.quadraticCurveTo(-tl * 0.6, tl * 0.05, -tl, tl * 0.4 + Math.sin(wv + 2) * tl * 0.1);
+  c.bezierCurveTo(-tl * 0.8, tl * 0.66, -tl * 0.4, tl * 0.6, 0, 0);
+  c.closePath();
+  c.fillStyle = tg;
+  c.fill();
+  c.strokeStyle = "rgba(255,190,120,.45)";
+  c.lineWidth = 0.8;
+  c.stroke();
+  c.restore();
+  // aleta dorsal ondulante
+  c.fillStyle = "rgba(255,140,60,.7)";
+  c.beginPath();
+  c.moveTo(L * 0.1, -h * 0.85);
+  c.quadraticCurveTo(-L * 0.08, -h * 1.75 - bend, -L * 0.3, -h * 0.45 + bend);
+  c.quadraticCurveTo(-L * 0.1, -h * 0.85, L * 0.1, -h * 0.85);
+  c.closePath(); c.fill();
+  pectoralFin(c, L * 0.1, h * 0.42, L * 0.24, 0.5 + wv * 0.45, "rgba(255,210,160,.6)");
+  // cuerpo rechoncho
+  c.beginPath();
+  c.moveTo(L * 0.48, -h * 0.05);
+  c.bezierCurveTo(L * 0.42, -h * 0.95, L * 0.06, -h * 1.08, -L * 0.18, -h * 0.55 + bend);
+  c.bezierCurveTo(-L * 0.3, -h * 0.3 + bend, -L * 0.36, -h * 0.12 + bend * 1.5, -L * 0.42, bend * 1.5);
+  c.bezierCurveTo(-L * 0.36, h * 0.12 + bend * 1.5, -L * 0.3, h * 0.3 + bend, -L * 0.18, h * 0.58 + bend);
+  c.bezierCurveTo(L * 0.06, h * 1.12, L * 0.44, h * 0.9, L * 0.48, -h * 0.05);
+  c.closePath();
+  c.fillStyle = g;
+  c.fill();
+  // escudo de escamas
+  c.strokeStyle = "rgba(255,255,255,.22)";
+  c.lineWidth = 1;
+  for (var i = 0; i < 3; i++){
+    c.beginPath();
+    c.arc(L * (0.14 - i * 0.16), 0, h * 0.62, -1.1, 1.1);
+    c.stroke();
+  }
+  eyeDot(c, L * 0.36, -h * 0.26, Math.max(1.4, h * 0.2));
+}
+
+/* --- 5. MOLLY ÁMBAR: redondeado y amarillo --- */
+function artMolly(c, L, h, wv, tw, f){
+  var k = "mol" + (L | 0);
+  var g = cachedGrad(k, function(){
+    var gg = c.createLinearGradient(0, -h, 0, h);
+    gg.addColorStop(0, "#ffb300");
+    gg.addColorStop(0.45, "#ffe14d");
+    gg.addColorStop(1, "#fff8cf");
+    return gg;
+  });
+  var bend = wv * h * 0.26;
+  tailShape(c, -L * 0.4, bend * 1.4, tw * 0.45, L * 0.28, 0.72,
+    "rgba(255,225,120,.62)", "rgba(255,255,255,.35)");
+  c.fillStyle = "rgba(40,34,20,.55)";
+  c.beginPath();
+  c.ellipse(-L * 0.36, bend * 1.4, L * 0.05, h * 0.3, 0, 0, TAU);
+  c.fill();
+  dorsalFin(c, L * 0.0, -h * 0.9 + bend * 0.5, L * 0.3, h * 0.62, -0.1, "rgba(255,205,70,.75)");
+  pectoralFin(c, L * 0.12, h * 0.38, L * 0.2, 0.5 + wv * 0.4, "rgba(255,245,200,.6)");
+  c.beginPath();
+  c.moveTo(L * 0.46, 0);
+  c.bezierCurveTo(L * 0.4, -h * 0.98, L * 0.04, -h * 1.06, -L * 0.18, -h * 0.56 + bend);
+  c.bezierCurveTo(-L * 0.3, -h * 0.3 + bend, -L * 0.36, -h * 0.12 + bend * 1.5, -L * 0.42, bend * 1.5);
+  c.bezierCurveTo(-L * 0.36, h * 0.12 + bend * 1.5, -L * 0.3, h * 0.3 + bend, -L * 0.18, h * 0.56 + bend);
+  c.bezierCurveTo(L * 0.04, h * 1.06, L * 0.4, h * 0.98, L * 0.46, 0);
+  c.closePath();
+  c.fillStyle = g;
+  c.fill();
+  c.fillStyle = "rgba(255,255,255,.25)";
+  c.beginPath();
+  c.ellipse(L * 0.1, -h * 0.35 + bend * 0.4, L * 0.2, h * 0.2, -0.2, 0, TAU);
+  c.fill();
+  eyeDot(c, L * 0.34, -h * 0.24, Math.max(1.3, h * 0.21));
+}
+
+/* --- definición de especies --- */
+var SPECIES = [
+  { id: "neon", name: "Tetra neón", color: "#59e6ff", weight: 0.28, size: 7.0, speed: 84,
+    band: [0.12, 0.55], coh: 1.05, ali: 2.4, sep: 1.15, schoolR: 96, tailRate: 1.7, art: artNeon },
+  { id: "guppy", name: "Guppy", color: "#ffb547", weight: 0.22, size: 7.6, speed: 62,
+    band: [0.25, 0.72], coh: 0.7, ali: 1.5, sep: 0.95, schoolR: 104, tailRate: 1.15, art: artGuppy },
+  { id: "angel", name: "Escalar", color: "#dfe9ef", weight: 0.12, size: 12.0, speed: 44,
+    band: [0.35, 0.88], coh: 0.42, ali: 0.9, sep: 1.25, schoolR: 118, tailRate: 0.85, art: artAngelfish },
+  { id: "gold", name: "Cometa", color: "#ff7a33", weight: 0.2, size: 10.5, speed: 56,
+    band: [0.2, 0.7], coh: 0.6, ali: 1.3, sep: 1.1, schoolR: 112, tailRate: 1.0, art: artGoldfish },
+  { id: "molly", name: "Molly ámbar", color: "#ffd93b", weight: 0.18, size: 8.6, speed: 52,
+    band: [0.4, 0.9], coh: 0.72, ali: 1.4, sep: 1.05, schoolR: 100, tailRate: 1.1, art: artMolly }
+];
+
+var grid = new Map();
+var GCELL = 120;
+
+function addFish(sp, nearX, nearY){
+  var top = world.surface + 24, bot = world.bed - 18;
+  var x, y;
+  if (nearX !== undefined){
+    x = clamp(nearX + rand(-40, 40), 20, W - 20);
+    y = clamp(nearY + rand(-34, 34), top, bot);
+  } else {
+    x = rand(30, W - 30);
+    var b = sp.band;
+    y = lerp(top, bot, rand(b[0], b[1]));
+  }
+  var a = rand(0, TAU);
+  fish.push({
+    sp: sp,
+    x: x, y: y,
+    vx: Math.cos(a) * sp.speed * 0.6,
+    vy: Math.sin(a) * sp.speed * 0.25,
+    size: sp.size * rand(0.86, 1.16),
+    z: Math.random(),
+    phase: rand(0, TAU),
+    face: Math.random() < 0.5 ? -1 : 1,
+    wander: rand(0, 100),
+    retarget: rand(0, 0.5),
+    target: null,
+    chase: 0,
+    flash: 0,
+    waste: rand(6, 30)
+  });
+}
+
+function syncFish(){
+  if (fish.length > 240) return;
+  var total = clamp(state.fishTarget | 0, 0, 200);
+  var i, j;
+  var have = {};
+  for (i = 0; i < fish.length; i++){
+    have[fish[i].sp.id] = (have[fish[i].sp.id] || 0) + 1;
+  }
+  for (i = 0; i < SPECIES.length; i++){
+    var sp = SPECIES[i];
+    var want = Math.max(total > 0 ? 1 : 0, Math.round(total * sp.weight));
+    var c = have[sp.id] || 0;
+    while (c < want){
+      var peer = null;
+      for (j = fish.length - 1; j >= 0; j--) if (fish[j].sp === sp){ peer = fish[j]; break; }
+      addFish(sp, peer ? peer.x : undefined, peer ? peer.y : undefined);
+      c++;
+    }
+    while (c > want){
+      for (j = fish.length - 1; j >= 0; j--){
+        if (fish[j].sp === sp){ fish.splice(j, 1); break; }
+      }
+      c--;
+    }
+  }
+}
+
+function buildGrid(){
+  grid.clear();
+  for (var i = 0; i < fish.length; i++){
+    var f = fish[i];
+    var key = (Math.floor(f.x / GCELL) + 500) * 4096 + (Math.floor(f.y / GCELL) + 500);
+    var arr = grid.get(key);
+    if (!arr){ arr = []; grid.set(key, arr); }
+    arr.push(f);
+  }
+}
+
+function tryEat(f){
+  if (!food.length) return false;
+  for (var i = 0; i < food.length; i++){
+    var p = food[i];
+    if (p.eaten) continue;
+    var dx = p.x - f.x, dy = p.y - f.y;
+    var r = f.size * 0.55 + 4;
+    if (dx * dx + dy * dy < r * r){
+      p.eaten = true;
+      f.flash = 1;
+      f.chase = 0;
+      f.waste = rand(8, 26);
+      return true;
+    }
+  }
+  return false;
+}
+
+function updateFish(dt){
+  if (!fish.length) return;
+  buildGrid();
+  var i, j, f;
+  var top = world.surface + 16, bot = world.bed - 10;
+
+  for (i = 0; i < fish.length; i++){
+    f = fish[i];
+    var sp = f.sp;
+    var ax = 0, ay = 0;
+
+    /* --- banco con los de su especie --- */
+    var cx = 0, cy = 0, avx = 0, avy = 0, n = 0, sx = 0, sy = 0;
+    var gx = Math.floor(f.x / GCELL), gy = Math.floor(f.y / GCELL);
+    var R = sp.schoolR, R2 = R * R;
+    var sepR = R * 0.34, sepR2 = sepR * sepR;
+    for (var ox = -1; ox <= 1; ox++){
+      for (var oy = -1; oy <= 1; oy++){
+        var bucket = grid.get((gx + ox + 500) * 4096 + (gy + oy + 500));
+        if (!bucket) continue;
+        for (j = 0; j < bucket.length; j++){
+          var o = bucket[j];
+          if (o === f) continue;
+          var dx = f.x - o.x, dy = f.y - o.y;
+          var d2 = dx * dx + dy * dy;
+          if (d2 > R2 || d2 < 0.0001) continue;
+          var d = Math.sqrt(d2);
+          if (o.sp === sp){
+            cx += o.x; cy += o.y; avx += o.vx; avy += o.vy; n++;
+            if (d2 < sepR2){
+              var w = (sepR - d) / sepR;
+              sx += (dx / d) * w; sy += (dy / d) * w;
+            }
+          } else if (d2 < sepR2 * 1.6){
+            var w2 = 1 - d / (sepR * 1.27);
+            sx += (dx / d) * w2 * 0.55; sy += (dy / d) * w2 * 0.55;
+          }
+        }
+      }
+    }
+    if (n){
+      ax += (cx / n - f.x) * sp.coh;
+      ay += (cy / n - f.y) * sp.coh * 0.75;
+      ax += (avx / n - f.vx) * sp.ali;
+      ay += (avy / n - f.vy) * sp.ali * 0.7;
+    }
+    ax += sx * sp.sep * 150;
+    ay += sy * sp.sep * 150;
+
+    /* --- comida --- */
+    f.retarget -= dt;
+    f.chase = Math.max(0, f.chase - dt);
+    if (food.length){
+      if (f.retarget <= 0){
+        f.retarget = rand(0.18, 0.45);
+        f.target = null;
+        var best = 1e9;
+        for (j = 0; j < food.length; j++){
+          var p = food[j];
+          if (p.eaten || p.sink > 0.9) continue;
+          var ddx = p.x - f.x, ddy = p.y - f.y;
+          var dd = ddx * ddx + ddy * ddy;
+          if (dd < best && dd < 420 * 420){ best = dd; f.target = p; }
+        }
+      }
+      if (f.target && f.target.eaten) f.target = null;
+      if (f.target){
+        var tdx = f.target.x - f.x, tdy = f.target.y - f.y;
+        var td = Math.sqrt(tdx * tdx + tdy * tdy) || 1;
+        var urg = 240 + (1 - clamp(td / 420, 0, 1)) * 160;
+        ax += (tdx / td) * urg;
+        ay += (tdy / td) * urg * 0.9;
+        f.chase = 0.4;
+        tryEat(f);
+      }
+    } else {
+      f.target = null;
+    }
+
+    /* --- rebufo suave + deriva --- */
+    f.wander += dt;
+    ax += Math.sin(f.wander * 1.7 + f.phase) * 26;
+    ay += Math.sin(f.wander * 1.13 + f.phase * 2) * 18;
+
+    /* --- banda de profundidad preferida --- */
+    var bandTop = lerp(top, bot, sp.band[0]);
+    var bandBot = lerp(top, bot, sp.band[1]);
+    var pref = lerp(bandTop, bandBot, 0.5 + 0.5 * Math.sin(f.wander * 0.21 + f.phase));
+    ay += (pref - f.y) * 0.55;
+
+    /* --- paredes --- */
+    var m = Math.min(110, W * 0.12);
+    if (f.x < m) ax += (m - f.x) * 4.2;
+    if (f.x > W - m) ax -= (f.x - (W - m)) * 4.2;
+    if (f.y < top + 30) ay += (top + 30 - f.y) * 4.5;
+    if (f.y > bot - 26) ay -= (f.y - (bot - 26)) * 4.5;
+
+    /* --- integrar --- */
+    f.vx += ax * dt;
+    f.vy += ay * dt;
+    var drag = Math.exp(-dt * 1.1);
+    f.vx *= drag; f.vy *= drag;
+
+    var maxV = sp.speed * (f.chase > 0 ? 1.55 : 1) * (0.85 + f.z * 0.3);
+    var v = Math.sqrt(f.vx * f.vx + f.vy * f.vy);
+    if (v > maxV){ f.vx = f.vx / v * maxV; f.vy = f.vy / v * maxV; v = maxV; }
+    else if (v < maxV * 0.28){
+      if (v < 0.01){ f.vx = sp.speed * 0.3 * (f.face > 0 ? 1 : -1); f.vy = 0; }
+      else { f.vx = f.vx / v * maxV * 0.28; f.vy = f.vy / v * maxV * 0.28; }
+      v = maxV * 0.28;
+    }
+
+    f.x += f.vx * dt;
+    f.y += f.vy * dt;
+
+    /* --- no salir del tanque (red de seguridad) --- */
+    if (f.x < 8){ f.x = 8; f.vx = Math.abs(f.vx) * 0.6; }
+    if (f.x > W - 8){ f.x = W - 8; f.vx = -Math.abs(f.vx) * 0.6; }
+    if (f.y < top){ f.y = top; f.vy = Math.abs(f.vy) * 0.6; }
+    if (f.y > bot){ f.y = bot; f.vy = -Math.abs(f.vy) * 0.6; }
+
+    /* --- orientación --- */
+    if (Math.abs(f.vx) > 5) f.faceTarget = f.vx > 0 ? 1 : -1;
+    f.face += ((f.faceTarget || f.face) - f.face) * clamp(dt * 11, 0, 1);
+
+    /* --- aleta caudal --- */
+    f.phase += dt * (3.4 + v * 0.075) * sp.tailRate;
+    f.flash = Math.max(0, f.flash - dt * 2.2);
+  }
+}
+
+function drawFish(f){
+  var L = f.size * 2.2 * (0.78 + f.z * 0.42);
+  var h = L * 0.34;
+  if (f.sp.id === "angel") h = L * 0.5;
+  else if (f.sp.id === "gold") h = L * 0.36;
+  else if (f.sp.id === "molly") h = L * 0.37;
+
+  ctx.save();
+  ctx.globalAlpha = 0.72 + f.z * 0.28;
+  ctx.translate(f.x, f.y);
+  var pitch = clamp(Math.atan2(f.vy, Math.abs(f.vx) + 0.001), -0.6, 0.6);
+  ctx.scale(f.face, 1);
+  ctx.rotate(pitch);
+  f.sp.art(ctx, L, h, Math.sin(f.phase), Math.sin(f.phase - 1.15), f);
+  if (f.flash > 0){
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = "rgba(255,240,190," + (f.flash * 0.35) + ")";
+    ctx.beginPath();
+    ctx.arc(L * 0.3, 0, L * 0.28, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawFishAll(){
+  fish.sort(function(a, b){ return a.z - b.z; });
+  for (var i = 0; i < fish.length; i++) drawFish(fish[i]);
+}
+
+function onResizeWorld(){
+  var top = world.surface + 16, bot = world.bed - 10;
+  for (var i = 0; i < fish.length; i++){
+    fish[i].x = clamp(fish[i].x, 8, W - 8);
+    fish[i].y = clamp(fish[i].y, top, bot);
+  }
+  for (i = 0; i < shrimp.length; i++){
+    shrimp[i].x = clamp(shrimp[i].x, 6, W - 6);
+  }
+  gradCache.clear();
+}
+/* ============================================================
+   SUCIEDAD DEL TANQUE — se ensucia a un ritmo que cambia al azar
+   ============================================================ */
+var GRIME_CAP = 420;
+var dirtLevel = 0;                  // 0..1, calculado cada frame
+var soil = { rate: 1.2, target: 1.2, timer: 5, acc: 0, last: 0 };
+var fuzz = {};                      // sprites pre-renderizados
+
+function buildFuzz(){
+  function make(color, soft){
+    var size = 64;
+    var c = document.createElement("canvas");
+    c.width = c.height = size;
+    var g = c.getContext("2d");
+    var rg = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    rg.addColorStop(0, "rgba(" + color + "," + soft + ")");
+    rg.addColorStop(0.45, "rgba(" + color + "," + (soft * 0.55) + ")");
+    rg.addColorStop(0.78, "rgba(" + color + "," + (soft * 0.18) + ")");
+    rg.addColorStop(1, "rgba(" + color + ",0)");
+    g.fillStyle = rg;
+    g.fillRect(0, 0, size, size);
+    return c;
+  }
+  fuzz.bed = make("74,62,38", 0.95);
+  fuzz.float = make("96,92,66", 0.8);
+  fuzz.glass = make("88,104,52", 0.7);
+  fuzz.algae = make("70,132,58", 0.8);
+}
+
+function addGrime(type, x, y, r){
+  if (grime.length >= GRIME_CAP + 60) return null;
+  var g = {
+    type: type || "bed",
+    x: x, y: y,
+    r: r || rand(3, 8),
+    seed: Math.random() * 100,
+    life: 1,
+    vx: rand(-3, 3),
+    vy: rand(-2, 2),
+    blobs: []
+  };
+  var nb = g.type === "glass" ? 3 : 2;
+  for (var i = 0; i < nb; i++){
+    g.blobs.push([rand(-g.r * 0.7, g.r * 0.7), rand(-g.r * 0.5, g.r * 0.5), rand(0.6, 1.15)]);
+  }
+  grime.push(g);
+  return g;
+}
+
+function spawnRandomGrime(){
+  var u = Math.random();
+  var type = u < 0.44 ? "bed" : (u < 0.72 ? "float" : "glass");
+  var x = rand(4, W - 4), y;
+  if (type === "bed"){
+    y = bedYAt(x) + rand(0, 16);
+    addGrime("bed", x, y, rand(4, 10));
+  } else if (type === "float"){
+    y = rand(world.surface + 20, world.bed - 6);
+    addGrime("float", x, y, rand(2, 4.5));
+  } else {
+    y = rand(world.surface + 10, world.bed + 10);
+    addGrime("glass", x, y, rand(9, 20));
+  }
+}
+
+function updateDirt(dt){
+  // la velocidad de ensuciamiento cambia al azar cada pocos segundos
+  soil.timer -= dt;
+  if (soil.timer <= 0){
+    soil.timer = rand(5, 13);
+    soil.target = rand(0.35, 7.5);           // partículas de mugre por segundo
+    if (Math.random() < 0.18) soil.target *= 1.9;  // algún pico repentino
+  }
+  soil.rate += (soil.target - soil.rate) * clamp(dt * 0.55, 0, 1);
+
+  soil.acc += soil.rate * dt;
+  while (soil.acc >= 1){ soil.acc -= 1; spawnRandomGrime(); }
+
+  // los peces también ensucian un poco
+  for (var i = 0; i < fish.length; i++){
+    var f = fish[i];
+    f.waste -= dt;
+    if (f.waste <= 0){
+      f.waste = rand(70, 200);
+      addGrime("float", clamp(f.x + rand(-8, 8), 4, W - 4),
+        clamp(f.y + rand(6, 16), world.surface + 8, world.bed), rand(1.6, 3.2));
+    }
+  }
+
+  // la mugre flotante deriva despacio y parte de ella cae al fondo
+  for (i = grime.length - 1; i >= 0; i--){
+    var g = grime[i];
+    if (g.type === "float"){
+      g.x += (g.vx + Math.sin(state.time * 0.6 + g.seed) * 4) * dt;
+      g.y += g.vy * dt;
+      if (g.x < 2) g.x = 2; if (g.x > W - 2) g.x = W - 2;
+      if (g.y > world.bed - 2){ g.type = "bed"; g.y = bedYAt(g.x) + rand(0, 10); }
+      if (g.y < world.surface + 6) g.y = world.surface + 6;
+    }
+    if (g.life < 1){
+      g.life -= dt * 2.1;
+      if (g.life <= 0) grime.splice(i, 1);
+    }
+  }
+
+  dirtLevel = clamp(grime.length / GRIME_CAP, 0, 1);
+}
+
+function eatGrime(g){
+  if (!g) return false;
+  g.life = Math.min(g.life, 0.55);   // se desvanece y deja hueco en el medidor
+  return true;
+}
+
+function drawBedGrime(){
+  if (!grime.length) return;
+  ctx.save();
+  for (var i = 0; i < grime.length; i++){
+    var g = grime[i];
+    if (g.type !== "bed") continue;
+    var spr = fuzz.bed, a = 0.62 * g.life;
+    ctx.globalAlpha = a;
+    for (var b = 0; b < g.blobs.length; b++){
+      var bl = g.blobs[b];
+      var r = g.r * bl[2];
+      ctx.drawImage(spr, g.x + bl[0] - r, g.y + bl[1] - r, r * 2, r * 2);
+    }
+  }
+  ctx.restore();
+}
+
+function drawFloatGrime(){
+  if (!grime.length) return;
+  ctx.save();
+  for (var i = 0; i < grime.length; i++){
+    var g = grime[i];
+    if (g.type !== "float") continue;
+    ctx.globalAlpha = 0.5 * g.life;
+    var r = g.r * 2.4;
+    ctx.drawImage(fuzz.float, g.x - r, g.y - r, r * 2, r * 2);
+  }
+  ctx.restore();
+}
+
+function drawGlassGrime(nt){
+  if (!grime.length) return;
+  ctx.save();
+  for (var i = 0; i < grime.length; i++){
+    var g = grime[i];
+    if (g.type !== "glass") continue;
+    ctx.globalAlpha = 0.42 * g.life * (1 - nt * 0.35);
+    for (var b = 0; b < g.blobs.length; b++){
+      var bl = g.blobs[b];
+      var r = g.r * bl[2];
+      ctx.drawImage(fuzz.glass, g.x + bl[0] - r, g.y + bl[1] - r, r * 2, r * 2);
+    }
+  }
+  ctx.restore();
+}
+
+/* Velo de agua turbia: se dibuja por delante de todo */
+function drawMurk(nt){
+  if (dirtLevel <= 0.002) return;
+  ctx.save();
+  var d = dirtLevel;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = "rgba(84,88,46," + (d * 0.34) + ")";
+  ctx.fillRect(0, world.surface, W, H - world.surface);
+  // sedimento suspendido más denso cerca del fondo
+  var g = ctx.createLinearGradient(0, world.bed - H * 0.3, 0, H);
+  g.addColorStop(0, "rgba(70,66,38,0)");
+  g.addColorStop(1, "rgba(70,62,34," + (d * 0.42) + ")");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, world.bed - H * 0.3, W, H - world.bed + H * 0.3);
+  ctx.restore();
+}
+
+/* ============================================================
+   COMIDA — al hacer clic caen pellets y los peces van a por ellos
+   ============================================================ */
+var MAX_FOOD = 170;
+
+function dropFood(x, y, n){
+  for (var i = 0; i < n; i++){
+    if (food.length >= MAX_FOOD) break;
+    food.push({
+      x: clamp(x + rand(-22, 22), 4, W - 4),
+      y: clamp(y + rand(-14, 14), world.surface + 3, world.bed - 4),
+      vx: rand(-16, 16),
+      vy: rand(2, 14),
+      r: rand(1.5, 3.1),
+      ph: rand(0, TAU),
+      sink: 0,
+      eaten: false,
+      life: 1,
+      rot: rand(0, TAU)
+    });
+  }
+  ripple(clamp(x, 0, W), world.surface + 3, 7);
+}
+
+function updateFood(dt){
+  for (var i = food.length - 1; i >= 0; i--){
+    var p = food[i];
+    if (p.eaten){ food.splice(i, 1); continue; }
+    if (p.sink < 1){
+      p.vy = Math.min(p.vy + 26 * dt, 34);
+      p.x += (p.vx + Math.sin(state.time * 2.4 + p.ph) * 9) * dt;
+      p.y += p.vy * dt;
+      p.vx *= Math.exp(-dt * 1.4);
+      p.rot += dt * 1.6;
+      var by = bedYAt(p.x) + rand(-1, 3);
+      if (p.y >= by){ p.y = by; p.sink = 1; p.vx = 0; p.vy = 0; }
+      if (p.y < world.surface + 3){ p.y = world.surface + 3; p.vy = Math.abs(p.vy) * 0.4; }
+    } else {
+      // la comida que queda se deshace y ensucia un poco
+      p.life -= dt * 0.075;
+      if (p.life <= 0){
+        addGrime("bed", p.x, bedYAt(p.x) + rand(0, 8), rand(3, 6));
+        food.splice(i, 1);
+      }
+    }
+  }
+}
+
+function drawFood(){
+  if (!food.length) return;
+  ctx.save();
+  for (var i = 0; i < food.length; i++){
+    var p = food[i];
+    var a = p.sink >= 1 ? clamp(p.life, 0.25, 1) : 1;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = "#d99a4e";
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, p.r, p.r * 0.85, p.rot, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,225,170,.7)";
+    ctx.beginPath();
+    ctx.arc(p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.34, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+/* ============================================================
+   CAMARONES LIMPIADORES — recorren el tanque y comen la mugre
+   ============================================================ */
+var SHRIMP_SKINS = [
+  { name: "Cereza", body: [228, 74, 62], belly: [255, 168, 150], leg: [190, 58, 48] },
+  { name: "Ámbar", body: [226, 148, 58], belly: [255, 216, 150], leg: [190, 118, 44] },
+  { name: "Vainilla", body: [214, 222, 226], belly: [255, 255, 255], leg: [170, 182, 190] },
+  { name: "Azul", body: [96, 150, 214], belly: [186, 222, 255], leg: [70, 112, 172] }
+];
+
+function addShrimp(){
+  var x = rand(30, W - 30);
+  shrimp.push({
+    x: x,
+    y: bedYAt(x) - rand(2, 10),
+    vx: 0, vy: 0,
+    dir: Math.random() < 0.5 ? -1 : 1,
+    size: rand(17, 25),
+    skin: pick(SHRIMP_SKINS),
+    phase: rand(0, TAU),
+    legs: rand(0, TAU),
+    tilt: 0,
+    mode: "walk",
+    target: null,
+    kind: null,
+    retarget: rand(0, 0.6),
+    eatT: 0,
+    restT: 0,
+    eaten: 0,
+    swing: rand(0, TAU),
+    glow: 0
+  });
+}
+
+function syncShrimp(){
+  var want = clamp(state.shrimpTarget | 0, 0, 60);
+  while (shrimp.length < want) addShrimp();
+  while (shrimp.length > want) shrimp.pop();
+}
+
+/* busca la mugre (o algún pellet de comida en el fondo) más cercana */
+function findSnack(s){
+  var best = null, kind = null, bestD = 340 * 340;
+  var i, g, dx, dy, d2;
+  for (i = 0; i < grime.length; i++){
+    g = grime[i];
+    if (g.life < 0.5) continue;
+    dx = g.x - s.x; dy = g.y - s.y;
+    d2 = dx * dx + dy * dy;
+    // prefieren el fondo y el vidrio: son las zonas a las que se pegan
+    if (g.type === "bed") d2 *= 0.5;
+    else if (g.type === "glass") d2 *= 0.78;
+    if (d2 < bestD){ bestD = d2; best = g; kind = "grime"; }
+  }
+  for (i = 0; i < food.length; i++){
+    var p = food[i];
+    if (p.eaten || p.sink < 1) continue;
+    dx = p.x - s.x; dy = p.y - s.y;
+    d2 = dx * dx + dy * dy;
+    if (d2 < 150 * 150 && d2 < bestD * 0.6){ bestD = d2; best = p; kind = "food"; }
+  }
+  return best ? { obj: best, kind: kind } : null;
+}
+
+function updateShrimp(dt){
+  var i, s;
+  for (i = 0; i < shrimp.length; i++){
+    s = shrimp[i];
+    var bed = bedYAt(s.x);
+    s.phase += dt * 2.4;
+    s.glow = Math.max(0, s.glow - dt * 2);
+
+    if (s.restT > 0){
+      // descansan agarrados a una roca o quietos en el fondo
+      s.restT -= dt;
+      s.vx *= Math.exp(-dt * 6);
+      s.vy *= Math.exp(-dt * 6);
+      s.legs += dt * 1.2;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.y += (bed - 5 - s.y) * clamp(dt * 3, 0, 1);
+      continue;
+    }
+
+    s.retarget -= dt;
+    if (s.eatT > 0){
+      s.eatT -= dt;
+      s.vx *= Math.exp(-dt * 8);
+      s.vy *= Math.exp(-dt * 8);
+      s.legs += dt * 9;
+      if (s.eatT <= 0){
+        if (s.target){
+          if (s.kind === "grime") eatGrime(s.target);
+          else { var idx = food.indexOf(s.target); if (idx >= 0) food.splice(idx, 1); }
+        }
+        s.target = null;
+        s.kind = null;
+        s.eaten++;
+        s.glow = 1;
+        if (s.eaten > randi(5, 9)){ s.eaten = 0; s.restT = rand(1.6, 4.2); }
+      }
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      continue;
+    }
+
+    if (s.retarget <= 0){
+      s.retarget = rand(0.25, 0.7);
+      var snack = findSnack(s);
+      s.target = snack ? snack.obj : null;
+      s.kind = snack ? snack.kind : null;
+    }
+
+    if (s.target && s.target.life < 0.5) { s.target = null; s.kind = null; }
+
+    if (s.target){
+      var dx = s.target.x - s.x, dy = s.target.y - s.y;
+      var d = Math.sqrt(dx * dx + dy * dy) || 1;
+      if (d < 7){
+        s.eatT = rand(0.28, 0.5);
+        s.vx = 0; s.vy = 0;
+      } else {
+        var spd = 46 + (1 - clamp(d / 340, 0, 1)) * 34;
+        s.vx += ((dx / d) * spd - s.vx) * clamp(dt * 4.5, 0, 1);
+        s.vy += ((dy / d) * spd - s.vy) * clamp(dt * 4.5, 0, 1);
+        if (Math.abs(dx) > 2) s.dir = dx > 0 ? 1 : -1;
+        s.mode = "seek";
+      }
+    } else {
+      // paseo por el fondo
+      s.mode = "walk";
+      if (Math.random() < dt * 0.5) s.dir = -s.dir;
+      var walk = 26 + Math.sin(s.phase * 0.6) * 8;
+      s.vx += (s.dir * walk - s.vx) * clamp(dt * 3, 0, 1);
+      s.vy += ((bed - 5 - s.y) * 2.2 - s.vy) * clamp(dt * 5, 0, 1);
+    }
+
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+
+    // límites del tanque
+    if (s.x < 10){ s.x = 10; s.dir = 1; s.vx = Math.abs(s.vx); }
+    if (s.x > W - 10){ s.x = W - 10; s.dir = -1; s.vx = -Math.abs(s.vx); }
+    var topLim = world.surface + 14;
+    if (s.y < topLim){ s.y = topLim; s.vy = Math.abs(s.vy) * 0.5; }
+    var bedLim = bedYAt(s.x) + 8;
+    if (s.y > bedLim){ s.y = bedLim; s.vy = -Math.abs(s.vy) * 0.4; }
+
+    s.legs += dt * (4 + Math.abs(s.vx) * 0.16 + (s.mode === "seek" ? 5 : 0));
+    var wantTilt = clamp(Math.atan2(s.vy, Math.abs(s.vx) + 12) * 0.7, -0.7, 0.7);
+    s.tilt += (wantTilt - s.tilt) * clamp(dt * 5, 0, 1);
+  }
+}
+
+function drawShrimp(s){
+  var L = s.size;
+  var sk = s.skin;
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  ctx.scale(s.dir, 1);
+  ctx.rotate(s.tilt);
+
+  var curl = Math.sin(s.phase * 0.8) * 0.12 + (s.mode === "seek" ? 0.18 : 0);
+
+  // patas
+  ctx.strokeStyle = rgb(sk.leg, 0.85);
+  ctx.lineWidth = Math.max(1, L * 0.045);
+  ctx.lineCap = "round";
+  for (var i = 0; i < 6; i++){
+    var px = L * (0.26 - i * 0.1);
+    var base = L * 0.1;
+    var ang = 1.05 + Math.sin(s.legs + i * 0.85) * 0.42;
+    var len = L * (0.3 - i * 0.022);
+    ctx.beginPath();
+    ctx.moveTo(px, base);
+    ctx.lineTo(px + Math.cos(ang) * len * 0.4, base + Math.sin(ang) * len);
+    ctx.lineTo(px + Math.cos(ang) * len * 0.4 - L * 0.06, base + Math.sin(ang) * len * 1.5);
+    ctx.stroke();
+  }
+  // nadaderas
+  ctx.strokeStyle = rgb(sk.belly, 0.5);
+  ctx.lineWidth = Math.max(0.8, L * 0.03);
+  for (i = 0; i < 4; i++){
+    var qx = L * (-0.02 - i * 0.09);
+    ctx.beginPath();
+    ctx.moveTo(qx, L * 0.08);
+    ctx.lineTo(qx - L * 0.05, L * 0.08 + L * 0.13 + Math.sin(s.legs * 1.6 + i) * L * 0.03);
+    ctx.stroke();
+  }
+
+  // abdomen segments (curvado hacia abajo atrás)
+  for (i = 5; i >= 0; i--){
+    var u = i / 5;
+    var sx = -L * 0.02 - u * L * 0.42;
+    var sy = Math.sin(u * 1.5 + curl * 3) * L * 0.13 * u;
+    var rr = L * (0.15 - u * 0.055);
+    var gcol = mixRGB(sk.body, sk.belly, u * 0.5);
+    ctx.fillStyle = rgb(gcol, 0.86);
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, rr * 1.15, rr, u * 0.4, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.22)";
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, rr * 1.15, rr, u * 0.4, -1.9, 0.4);
+    ctx.stroke();
+  }
+
+  // cefalotórax
+  var hg = ctx.createLinearGradient(0, -L * 0.2, 0, L * 0.16);
+  hg.addColorStop(0, rgb(mixRGB(sk.body, [255, 255, 255], 0.28), 0.95));
+  hg.addColorStop(1, rgb(sk.body, 0.9));
+  ctx.fillStyle = hg;
+  ctx.beginPath();
+  ctx.moveTo(L * 0.46, -L * 0.02);
+  ctx.quadraticCurveTo(L * 0.34, -L * 0.19, L * 0.06, -L * 0.17);
+  ctx.quadraticCurveTo(-L * 0.1, -L * 0.15, -L * 0.1, L * 0.02);
+  ctx.quadraticCurveTo(-L * 0.06, L * 0.17, L * 0.16, L * 0.16);
+  ctx.quadraticCurveTo(L * 0.4, L * 0.15, L * 0.46, -L * 0.02);
+  ctx.closePath();
+  ctx.fill();
+
+  // rostro
+  ctx.strokeStyle = rgb(sk.body, 0.8);
+  ctx.lineWidth = Math.max(1, L * 0.035);
+  ctx.beginPath();
+  ctx.moveTo(L * 0.36, -L * 0.11);
+  ctx.quadraticCurveTo(L * 0.56, -L * 0.16, L * 0.66, -L * 0.05);
+  ctx.stroke();
+
+  // antenas
+  ctx.strokeStyle = rgb(sk.belly, 0.6);
+  ctx.lineWidth = Math.max(0.8, L * 0.026);
+  for (i = 0; i < 2; i++){
+    var aw = Math.sin(s.phase * 1.4 + i * 1.7) * 0.3;
+    ctx.beginPath();
+    ctx.moveTo(L * 0.42, -L * 0.06 + i * L * 0.05);
+    ctx.quadraticCurveTo(L * 0.72, -L * 0.2 + aw * L * 0.4 - i * L * 0.02,
+      L * (1.0 + i * 0.12), -L * 0.02 + aw * L * 0.5 + i * L * 0.06);
+    ctx.stroke();
+  }
+
+  // cola / uropodos
+  var tx = -L * 0.44, ty = Math.sin(1.5 + curl * 3) * L * 0.13;
+  ctx.fillStyle = rgb(sk.belly, 0.7);
+  ctx.save();
+  ctx.translate(tx, ty);
+  ctx.rotate(curl * 1.4 + Math.sin(s.phase * 2) * 0.12);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-L * 0.14, -L * 0.13, -L * 0.2, -L * 0.02);
+  ctx.quadraticCurveTo(-L * 0.14, L * 0.02, -L * 0.19, L * 0.13);
+  ctx.quadraticCurveTo(-L * 0.08, L * 0.08, 0, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // ojo
+  ctx.fillStyle = "#101418";
+  ctx.beginPath();
+  ctx.arc(L * 0.34, -L * 0.11, L * 0.045, 0, TAU);
+  ctx.fill();
+
+  if (s.glow > 0){
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = "rgba(255,240,190," + (s.glow * 0.3) + ")";
+    ctx.beginPath();
+    ctx.arc(L * 0.2, 0, L * 0.3, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+/* ============================================================
+   INTERFAZ
+   ============================================================ */
+var elFish = document.getElementById("sFish");
+var elShrimp = document.getElementById("sShrimp");
+var elSpeed = document.getElementById("sSpeed");
+var elVFish = document.getElementById("vFish");
+var elVShrimp = document.getElementById("vShrimp");
+var elVSpeed = document.getElementById("vSpeed");
+var elVDirt = document.getElementById("vDirt");
+var elMDirt = document.getElementById("mDirt");
+var elLegend = document.getElementById("legend");
+var elPanel = document.getElementById("panel");
+var elToggle = document.getElementById("toggle");
+var elDay = document.getElementById("bDay");
+var elFeed = document.getElementById("bFeed");
+var elHide = document.getElementById("bHide");
+
+function speedFromSlider(v){
+  // 0..1000 -> ×0.25 .. ×10 (escala exponencial; ~376 = ×1)
+  return 0.25 * Math.pow(40, v / 1000);
+}
+
+function fmtSpeed(s){
+  return "×" + (s < 1 ? s.toFixed(2) : (s < 10 ? s.toFixed(1) : Math.round(s)));
+}
+
+function applyFish(){
+  state.fishTarget = parseInt(elFish.value, 10) || 0;
+  elVFish.textContent = state.fishTarget;
+  syncFish();
+}
+function applyShrimp(){
+  state.shrimpTarget = parseInt(elShrimp.value, 10) || 0;
+  elVShrimp.textContent = state.shrimpTarget;
+  syncShrimp();
+}
+function applySpeed(){
+  state.speed = speedFromSlider(parseInt(elSpeed.value, 10));
+  elVSpeed.textContent = fmtSpeed(state.speed);
+}
+function toggleDay(){
+  state.night = !state.night;
+  elDay.textContent = state.night ? "☀️ Día" : "🌙 Noche";
+}
+function feedRandom(){
+  dropFood(rand(W * 0.2, W * 0.8), world.surface + rand(10, 40), 10);
+}
+function setPanel(show){
+  elPanel.classList[show ? "remove" : "add"]("hidden");
+  elToggle.classList[show ? "remove" : "add"]("on");
+}
+
+elFish.addEventListener("input", applyFish);
+elShrimp.addEventListener("input", applyShrimp);
+elSpeed.addEventListener("input", applySpeed);
+elDay.addEventListener("click", toggleDay);
+elFeed.addEventListener("click", feedRandom);
+elHide.addEventListener("click", function(){ setPanel(false); });
+elToggle.addEventListener("click", function(){ setPanel(true); });
+
+window.addEventListener("keydown", function(e){
+  var k = (e.key || "").toLowerCase();
+  if (k === "d") toggleDay();
+  else if (k === "f") feedRandom();
+  else if (k === "h") setPanel(elPanel.classList.contains("hidden"));
+});
+
+/* --- clic / arrastre para tirar comida --- */
+var pressing = false, lastFeed = 0;
+canvas.addEventListener("pointerdown", function(e){
+  pressing = true;
+  dropFood(e.clientX, e.clientY, 9);
+  lastFeed = state.time;
+  if (e.preventDefault) e.preventDefault();
+});
+canvas.addEventListener("pointermove", function(e){
+  if (!pressing) return;
+  if (state.time - lastFeed < 0.09) return;
+  lastFeed = state.time;
+  dropFood(e.clientX, e.clientY, 2);
+});
+function endPress(){ pressing = false; }
+window.addEventListener("pointerup", endPress);
+window.addEventListener("pointercancel", endPress);
+if (!window.PointerEvent){
+  canvas.addEventListener("click", function(e){ dropFood(e.clientX, e.clientY, 9); });
+  canvas.addEventListener("touchstart", function(e){
+    if (e.touches && e.touches[0]) dropFood(e.touches[0].clientX, e.touches[0].clientY, 9);
+  }, { passive: true });
+}
+
+/* --- leyenda de especies --- */
+function buildLegend(){
+  var html = "";
+  for (var i = 0; i < SPECIES.length; i++){
+    html += '<span data-sp="' + SPECIES[i].id + '"><i style="background:' + SPECIES[i].color + '"></i>' +
+            SPECIES[i].name + ' <b>0</b></span>';
+  }
+  html += '<span data-sp="shrimp"><i style="background:#ff6a5a"></i>Camarones <b>0</b></span>';
+  elLegend.innerHTML = html;
+}
+
+var hudT = 0;
+var dirtWords = ["Cristalino", "Razonable", "Con algo de mugre", "Sucio", "¡Muy sucio!"];
+function uiTick(dtReal){
+  hudT += dtReal;
+  if (hudT < 0.2) return;
+  hudT = 0;
+  var d = Math.round(dirtLevel * 100);
+  elVDirt.textContent = d + "%";
+  elMDirt.style.width = clamp(d, 0, 100) + "%";
+  var hue = clamp(120 - dirtLevel * 120, 0, 120);
+  elMDirt.style.background = "hsl(" + hue + ",78%,52%)";
+  var wi = Math.min(dirtWords.length - 1, Math.floor(dirtLevel * dirtWords.length));
+  elVDirt.textContent = d + "% · " + dirtWords[wi];
+
+  var counts = {}, i;
+  for (i = 0; i < SPECIES.length; i++) counts[SPECIES[i].id] = 0;
+  for (i = 0; i < fish.length; i++) counts[fish[i].sp.id]++;
+  var spans = elLegend.querySelectorAll("span");
+  for (i = 0; i < spans.length; i++){
+    var id = spans[i].getAttribute("data-sp");
+    var b = spans[i].querySelector("b");
+    if (!b) continue;
+    var v = id === "shrimp" ? shrimp.length : (counts[id] || 0);
+    if (b.textContent != v) b.textContent = v;
+  }
+}
+
+/* ============================================================
+   ARRANQUE
+   ============================================================ */
+buildFuzz();
+buildLegend();
+resize();          // primero el mundo, para que peces y camarones nascan en sitio válido
+applyFish();
+applyShrimp();
+applySpeed();
+window.addEventListener("resize", resize);
+requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>

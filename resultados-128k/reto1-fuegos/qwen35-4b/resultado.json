@@ -1,0 +1,33 @@
+{
+  "modelo": "qwen35-4b",
+  "reto": "reto1-fuegos",
+  "nombre_reto": "Fuegos artificiales",
+  "configuracion": "fit256-sin-mtp",
+  "esfuerzo": "xhigh",
+  "sin_actividad": false,
+  "tiempo_total_s": 600.9,
+  "tokens_escritos": 5278,
+  "segundos_escribiendo": 575.7,
+  "velocidad_tok_s": 9.17,
+  "tokens_leidos": 19388,
+  "gpu_uso_promedio": 35.4,
+  "vram_max_mib": 6978.0,
+  "temp_max_c": 62.0,
+  "capas_gpu": "19/33",
+  "contexto": 131072,
+  "termino": true,
+  "se_acabo_el_tiempo": false,
+  "creo_index": true,
+  "falla_servidor": false,
+  "codigo_salida": 0,
+  "turnos": 2,
+  "resultado_agente": "success",
+  "herramientas": {
+    "Write": 1
+  },
+  "texto_final": "He creado el archivo `index.html` con un espectáculo de fuegos artificiales completo. Aquí está lo que incluye:\n\n**Características implementadas:**\n\n1. **Cohetes con estela**: Los cohetes dejan una estela luminosa mientras suben, con colores cálidos (naranjas, amarillos).\n\n2. **Explosiones con partículas**: Cada explosión genera:\n   - 60 chispas principales con física completa (gravedad, fricción)\n   - 30 partículas adicionales\n   - Colores variados que se apagan gradualmente\n\n3. **Reflejos en el agua**: La parte inferior del canvas simula agua con:\n   - Ondas dinámicas que se mueven\n   - Reflejos invertidos de las explosiones\n   - Gradientes de azul nocturno\n\n4. **Auto-lanzamientos**: Cohetes se lanzan solos cada 8 segundos desde posiciones aleatorias.\n\n5. **Interacción por click**: Al hacer clic, se lanza un cohete desde un punto aleatorio en la parte inferior hacia el punto del clic, con restricción de ángulo máximo de 45° desde la vertical.\n\n6. **Botón \"Gran final\"**: Lanza 30 cohetes en 2 segundos, creando un espectáculo masivo.\n\n7. **Ciudad nocturna**: Edificios con ventanas que tienen algunas encendidas, creando atmósfera nocturna.\n\nEl archivo está listo y puede abrirse directamente en cualquier navegador sin necesidad de servidor.",
+  "fallido": false,
+  "motivo_fallo": null,
+  "primera_version_min": 9.0,
+  "copias": {}
+}

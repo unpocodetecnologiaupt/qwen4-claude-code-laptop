@@ -1,0 +1,41 @@
+{
+  "modelo": "qwen4-q4-unsloth",
+  "reto": "reto1-fuegos",
+  "nombre_reto": "Fuegos artificiales",
+  "configuracion": "manual3800-sin-mtp",
+  "esfuerzo": "xhigh",
+  "sin_actividad": false,
+  "tiempo_total_s": 4308.5,
+  "tokens_escritos": 79211,
+  "segundos_escribiendo": 3255.4,
+  "velocidad_tok_s": 24.33,
+  "tokens_leidos": 93718,
+  "gpu_uso_promedio": 88.8,
+  "vram_max_mib": 7706.0,
+  "temp_max_c": 68.0,
+  "capas_gpu": "42/42",
+  "contexto": 131072,
+  "termino": true,
+  "se_acabo_el_tiempo": false,
+  "creo_index": true,
+  "falla_servidor": false,
+  "codigo_salida": 0,
+  "turnos": 50,
+  "resultado_agente": "success",
+  "herramientas": {
+    "Bash": 11,
+    "Write": 3,
+    "Edit": 18,
+    "Read": 11,
+    "Grep": 5
+  },
+  "texto_final": "Listo. `C:\\AI\\trabajo-agente\\100bdc23\\index.html` es el único archivo de la carpeta (29,3 KB, 967 líneas), autocontenido, sin librerías ni red.\n\n**Qué hay dentro**\n\n| Requisito | Implementación |\n|---|---|\n| Cohetes con estela | Bézier cuadrática desde `y = H+12`; estela de ~14 puntos con desvanecimiento y chisbras de rescoldo |\n| Explosiones de colores | 7 tipos (`peony`, `chrys`, `willow`, `ring`, `palm`, `crossette`, `strobe`), paletas HSL, núcleo blanco-incandescente, flash radial |\n| Gravedad + apagado | Integración con arrastre exponencial `exp(-k·dt)`, parpadeo y desvanecimiento por partícula |\n| Reflejo en el agua | Espejo real por franjas de 3 px muestreadas del canvas `scene`, desplazadas por dos senoides (ola), con tinte de profundidad y destellos |\n| Lanzamiento automático | Cada 0,85–2,3 s, suprimido durante el gran final |\n| Clic → cohete al punto | Origen al azar en la base; explota al llegar al punto del clic |\n| ≤ 45° respecto a la vertical | Garantizado analíticamente (ver abajo) |\n| Botón \"Gran final\" | 30 cohetes repartidos en ~3,45 s, también con la barra espaciadora |\n\n**Por qué la regla de los 45° se cumple en *todo* el trayecto, no solo en los extremos**\n\nEl tangente de una Bézier cuadrática es una combinación no negativa de las dos generatrices `(C−P0)` y `(P1−C)`, así que basta acotarlas:\n\n- origen elegido *dentro* de la banda legal: `|dx| ≤ 0.65 · rise`\n- `cy = sy − 0.5·rise`, y `cx` con perturbación `≤ 0.07 · rise`\n- cada generatriz: `|0.5·dx + o| ",
+  "fallido": false,
+  "motivo_fallo": null,
+  "primera_version_min": 34.7,
+  "copias": {
+    "10min": false,
+    "20min": false,
+    "30min": false
+  }
+}

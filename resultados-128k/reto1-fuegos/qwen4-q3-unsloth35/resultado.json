@@ -1,0 +1,41 @@
+{
+  "modelo": "qwen4-q3-unsloth35",
+  "reto": "reto1-fuegos",
+  "nombre_reto": "Fuegos artificiales",
+  "configuracion": "referencia",
+  "esfuerzo": "xhigh",
+  "sin_actividad": false,
+  "tiempo_total_s": 2494.2,
+  "tokens_escritos": 73993,
+  "segundos_escribiendo": 2074.7,
+  "velocidad_tok_s": 35.67,
+  "tokens_leidos": 107689,
+  "gpu_uso_promedio": 87.0,
+  "vram_max_mib": 7915.0,
+  "temp_max_c": 65.0,
+  "capas_gpu": "42/42",
+  "contexto": 131072,
+  "termino": true,
+  "se_acabo_el_tiempo": false,
+  "creo_index": true,
+  "falla_servidor": false,
+  "codigo_salida": 0,
+  "turnos": 91,
+  "resultado_agente": "success",
+  "herramientas": {
+    "Bash": 18,
+    "Write": 3,
+    "Edit": 43,
+    "Read": 24,
+    "Grep": 1
+  },
+  "texto_final": "Listo. `C:\\AI\\trabajo-agente\\9f6e1960\\index.html` (27 KB, un único archivo, sin dependencias externas ni red).\n\n## Qué hay en el archivo\n\n**Escena** — cielo nocturno con degradado, estrellas parpadeantes y luna con cresante; skyline de dos capas (lejana azulada + cercana casi negra) con ventanas encendidas, pre-renderizada en un canvas offscreen a resolución DPR; agua bajo la línea de horizonte con reflejo de la ciudad en 26 franjas ondulatedas yolas.\n\n**Los seis puntos del enunciado:**\n\n| Requisito | Implementación |\n|---|---|\n| Cohetes suben dejando estela | `updateRockets` emite 2 chispas de estela + humo ocasional por fotograma, con `streak` (línea `px,py → x,y`) |\n| Explotan en chispas de colores que caen con gravedad y se apagan | 8 tipos de proyectil (peony, chrysanthemum, willow, ring, double-ring, palm, crackle, crossette); cada chispa tiene `grav`, `drag`, y su alfa/luminosidad decaen con `life/max`; se apagan además al tocar el agua |\n| Se reflejan en el agua | Espejo **comprimido** (`MIRROR_K = (H−HORIZON)/HORIZON`) para que cualquier explosión, even una alta, caiga dentro de la franja de agua; más columna de luz difusa bajo cada explosión y destello global sobre el agua |\n| Se lanzan solos cada cierto tiempo | `autoTimer` con intervalo aleatorio 700–1900 ms |\n| Clic → cohete desde origen aleatorio abajo, explota al llegar, máx. 45° | Origen `rand(W*0.06, W*0.94)` en la orilla; se clampa `|dx| ≤ |dy|` antes de calcular el ángulo (y como el empuje lo vuelve más ver",
+  "fallido": false,
+  "motivo_fallo": null,
+  "primera_version_min": 4.2,
+  "copias": {
+    "10min": true,
+    "20min": true,
+    "30min": true
+  }
+}

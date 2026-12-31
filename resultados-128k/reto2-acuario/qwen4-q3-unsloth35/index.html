@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Acuario vivo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #04101f; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #eaf6ff; }
+  #cv { display: block; position: fixed; inset: 0; cursor: crosshair; touch-action: none; }
+
+  /* ---- Panel de control ---- */
+  #panel {
+    position: fixed; top: 14px; left: 14px; z-index: 10;
+    width: 250px; padding: 14px 16px 16px;
+    background: rgba(8, 24, 42, 0.55);
+    border: 1px solid rgba(140, 210, 255, 0.25);
+    border-radius: 16px;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.35);
+    user-select: none;
+  }
+  #panel h1 {
+    font-size: 15px; font-weight: 700; letter-spacing: .3px;
+    display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+    color: #bfe9ff;
+  }
+  #panel h1 .dot { width: 10px; height: 10px; border-radius: 50%; background: #37d0a0; box-shadow: 0 0 10px #37d0a0; }
+  .row { margin: 11px 0; }
+  .row label { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 5px; color: #cfe6f5; }
+  .row label b { font-variant-numeric: tabular-nums; color: #fff; font-weight: 600; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 6px;
+    border-radius: 6px; background: rgba(255,255,255,0.18); outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%;
+    background: #46d6ff; border: 2px solid #fff; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.4);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%; background: #46d6ff; border: 2px solid #fff; cursor: pointer;
+  }
+  #btnDay {
+    width: 100%; margin-top: 4px; padding: 10px; border: none; border-radius: 12px; cursor: pointer;
+    font-size: 13.5px; font-weight: 600; color: #06223a;
+    background: linear-gradient(180deg, #ffd66b, #ffb347);
+    box-shadow: 0 4px 14px rgba(255,180,70,.35);
+    transition: transform .08s ease, filter .2s ease;
+  }
+  #btnDay:active { transform: scale(.97); }
+  #btnDay.night { color: #dfeaff; background: linear-gradient(180deg, #3a5b9c, #24365e); box-shadow: 0 4px 14px rgba(60,90,160,.4); }
+
+  /* ---- HUD limpieza ---- */
+  #hud {
+    position: fixed; top: 14px; right: 14px; z-index: 10;
+    width: 210px; padding: 12px 14px;
+    background: rgba(8, 24, 42, 0.55);
+    border: 1px solid rgba(140, 210, 255, 0.25);
+    border-radius: 16px;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    user-select: none;
+  }
+  #hud .title { font-size: 12px; color: #cfe6f5; margin-bottom: 6px; display:flex; justify-content:space-between;}
+  #hud .title b { color:#fff; font-variant-numeric: tabular-nums; }
+  .bar { height: 12px; border-radius: 8px; background: rgba(255,255,255,0.14); overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 100%; border-radius: 8px;
+    background: linear-gradient(90deg, #ff6b6b, #ffd93d, #37d0a0); transition: width .2s ease; }
+  #hud .sub { font-size: 11px; color: #9fc0d6; margin-top: 8px; }
+
+  #hint {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10;
+    font-size: 13px; color: #dff1ff; background: rgba(8,24,42,0.5);
+    padding: 8px 16px; border-radius: 20px; border: 1px solid rgba(140,210,255,0.2);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    pointer-events: none; white-space: nowrap;
+  }
+  @media (max-width: 560px){
+    #panel{ width: 210px; } #hud{ width: 165px; } #hint{ font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="panel">
+  <h1><span class="dot"></span> Acuario vivo</h1>
+  <div class="row">
+    <label>Peces <b id="fishVal">18</b></label>
+    <input id="fishRange" type="range" min="0" max="60" step="1" value="18">
+  </div>
+  <div class="row">
+    <label>Camarones <b id="shrimpVal">8</b></label>
+    <input id="shrimpRange" type="range" min="0" max="40" step="1" value="8">
+  </div>
+  <div class="row">
+    <label>Velocidad del tiempo <b id="speedVal">1x</b></label>
+    <input id="speedRange" type="range" min="1" max="30" step="1" value="1">
+  </div>
+  <button id="btnDay">🌙 Cambiar a noche</button>
+</div>
+
+<div id="hud">
+  <div class="title"><span>Limpieza del tanque</span><b id="cleanVal">100%</b></div>
+  <div class="bar"><i id="cleanBar"></i></div>
+  <div class="sub" id="dirtInfo">Ensuciamiento: normal</div>
+</div>
+
+<div id="hint">Haz clic en el agua para tirar comida 🍤</div>
+
+<script>
+'use strict';
+(function () {
+  // ------------------------------------------------------------------
+  //  Canvas y utilidades
+  // ------------------------------------------------------------------
+  const canvas = document.getElementById('cv');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+
+  const TAU = Math.PI * 2;
+  const rand  = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp  = (a, b, t) => a + (b - a) * t;
+  const mix   = (c1, c2, t) => [lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t)];
+  const rgba  = (c, a) => 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + a + ')';
+  const rgb   = (c) => 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')';
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width  = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width  = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  // ------------------------------------------------------------------
+  //  Estado global de la simulación
+  // ------------------------------------------------------------------
+  let timeScale = 1;          // multiplicador de velocidad (slider)
+  let night = false;          // día / noche
+  let nightMix = 0;           // transición suave 0(día) -> 1(noche)
+  let simTime = 0;            // tiempo acumulado de la simulación
+  let dirtRate = 4;           // velocidad de ensuciamiento (cambia al azar)
+  let dirtAccum = 0;
+  const MAXDIRT = 240;
+
+  const fishes = [];
+  const shrimps = [];
+  const bubbles = [];
+  const algae = [];
+  const foods = [];
+  const dirts = [];
+  const rays = [];
+
+  // Paletas de fondo
+  const dayTop = [70, 176, 214], dayBot = [7, 46, 78];
+  const nightTop = [14, 30, 62], nightBot = [3, 10, 24];
+
+  // ------------------------------------------------------------------
+  //  Especies de peces (forma + color distintos)
+  // ------------------------------------------------------------------
+  const SPECIES = [
+    { // 0: Tetra neón - pequeño, esbelto, azul con franja roja
+      name: 'Tetra neón', size: 9, speed: 128, schoolR: 100, feedR: 260, maxForce: 420,
+      draw: drawTetra
+    },
+    { // 1: Pez payaso - naranja con bandas blancas
+      name: 'Pez payaso', size: 14, speed: 92, schoolR: 78, feedR: 240, maxForce: 340,
+      draw: drawClown
+    },
+    { // 2: Escalar - cuerpo alto y aletas largas
+      name: 'Escarar', size: 18, speed: 74, schoolR: 66, feedR: 230, maxForce: 300,
+      draw: drawAngelfish
+    },
+    { // 3: Pez dorado - redondo con cola larga y doble
+      name: 'Pez dorado', size: 16, speed: 84, schoolR: 110, feedR: 250, maxForce: 320,
+      draw: drawGoldfish
+    },
+    { // 4: Guppy - delgado con cola en abanico de colores
+      name: 'Guppy', size: 10, speed: 116, schoolR: 86, feedR: 250, maxForce: 400,
+      draw: drawGuppy
+    }
+  ];
+
+  // ------------------------------------------------------------------
+  //  Clase Fish (comportamiento: banco + comida + límites)
+  // ------------------------------------------------------------------
+  class Fish {
+    constructor(sp, x, y) {
+      this.sp = sp;
+      this.x = x; this.y = y;
+      const a = rand(0, TAU);
+      this.vx = Math.cos(a) * sp.speed * 0.6;
+      this.vy = Math.sin(a) * sp.speed * 0.6;
+      this.size = sp.size * rand(0.82, 1.18);
+      this.tail = rand(0, TAU);
+      this.wobble = rand(0, TAU);
+    }
+    update(dt) {
+      const sp = this.sp;
+      let dvx = 0, dvy = 0; // dirección deseada acumulada
+      // --- Banco: sólo con peces de la misma especie ---
+      let cx = 0, cy = 0, avx = 0, avy = 0, sx = 0, sy = 0, n = 0;
+      const R = sp.schoolR, R2 = R * R;
+      for (let i = 0; i < fishes.length; i++) {
+        const o = fishes[i];
+        if (o === this || o.sp !== sp) continue;
+        const dx = o.x - this.x, dy = o.y - this.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < R2 && d2 > 0.001) {
+          cx += o.x; cy += o.y; avx += o.vx; avy += o.vy; n++;
+          const sepR = (this.size + o.size) * 1.6;
+          if (d2 < sepR * sepR) {
+            const d = Math.sqrt(d2);
+            sx -= dx / d; sy -= dy / d;
+          }
+        }
+      }
+      const push = (dx, dy, w) => { const d = Math.hypot(dx, dy); if (d > 0.001) { dvx += dx / d * w; dvy += dy / d * w; } };
+      if (n > 0) {
+        push(cx / n - this.x, cy / n - this.y, 1.0);   // cohesión
+        push(avx, avy, 1.25);                            // alineación
+        push(sx, sy, 1.6);                               // separación
+      }
+      // --- Atracción hacia la comida más cercana ---
+      let best = null, bd = 1e9;
+      for (let i = 0; i < foods.length; i++) {
+        const f = foods[i];
+        if (f.eaten) continue;
+        const dx = f.x - this.x, dy = f.y - this.y, d2 = dx * dx + dy * dy;
+        if (d2 < bd) { bd = d2; best = f; }
+      }
+      let seeking = false;
+      if (best && bd < sp.feedR * sp.feedR) {
+        push(best.x - this.x, best.y - this.y, 2.6);
+        seeking = true;
+        const d = Math.sqrt(bd);
+        if (d < this.size * 0.7 + 5) best.eaten = true;
+      }
+      // --- Evitar los bordes (no se salen de la pantalla) ---
+      const m = 70;
+      if (this.x < m)       push(1, 0, 1.4);
+      if (this.x > W - m)   push(-1, 0, 1.4);
+      if (this.y < m)       push(0, 1, 1.4);
+      if (this.y > H - m)   push(0, -1, 1.4);
+      // --- Vagrancia suave ---
+      push(Math.cos(this.wobble), Math.sin(this.wobble), 0.25);
+
+      // Dirección deseada -> velocidad objetivo
+      let tX = dvx, tY = dvy;
+      const tl = Math.hypot(tX, tY);
+      if (tl > 0.001) { tX = tX / tl * sp.speed; tY = tY / tl * sp.speed; }
+      else { tX = this.vx; tY = this.vy; }
+      // Fuerza de dirección (steering) limitada
+      let fx = tX - this.vx, fy = tY - this.vy;
+      const fl = Math.hypot(fx, fy);
+      const MF = seeking ? sp.maxForce * 1.5 : sp.maxForce;
+      if (fl > MF) { fx = fx / fl * MF; fy = fy / fl * MF; }
+      this.vx += fx * dt;
+      this.vy += fy * dt;
+      // Limitar velocidad
+      let spd = Math.hypot(this.vx, this.vy);
+      const max = seeking ? sp.speed * 1.35 : sp.speed;
+      if (spd > max) { this.vx = this.vx / spd * max; this.vy = this.vy / spd * max; spd = max; }
+      const min = sp.speed * 0.3;
+      if (spd < min && spd > 0.001) { this.vx = this.vx / spd * min; this.vy = this.vy / spd * min; }
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      // Recorte duro de seguridad
+      this.x = clamp(this.x, 3, W - 3);
+      this.y = clamp(this.y, 3, H - 3);
+      // Animación de cola más rápida al nadar
+      this.tail += dt * (5 + spd * 0.06);
+      this.wobble += dt * 0.8;
+    }
+    draw() {
+      const ang = Math.atan2(this.vy, this.vx);
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(ang);
+      if (Math.abs(ang) > Math.PI / 2) ctx.scale(1, -1); // evita quedarse boca abajo
+      this.sp.draw(ctx, this);
+      ctx.restore();
+    }
+  }
+
+  // ------------------------------------------------------------------
+  //  Clase Shrimp (limpia el tanque comiendo suciedad)
+  // ------------------------------------------------------------------
+  class Shrimp {
+    constructor(x, y) {
+      this.x = x; this.y = y;
+      this.vx = 0; this.vy = 0;
+      this.size = rand(9, 13);
+      this.leg = rand(0, TAU);
+      this.wander = rand(0, TAU);
+      this.cool = 0;
+      this.carry = 0;
+      this.dir = Math.random() < 0.5 ? 1 : -1;
+    }
+    update(dt) {
+      // Buscar la suciedad más cercana
+      let best = null, bd = 1e9;
+      const sense = 190;
+      for (let i = 0; i < dirts.length; i++) {
+        const d = dirts[i];
+        const dx = d.x - this.x, dy = d.y - this.y, dd = dx * dx + dy * dy;
+        if (dd < bd) { bd = dd; best = d; }
+      }
+      let ax = 0, ay = 0;
+      if (best && bd < sense * sense) {
+        const d = Math.sqrt(bd) || 1;
+        ax += (best.x - this.x) / d;
+        ay += (best.y - this.y) / d;
+        if (d < this.size + 4 && this.cool <= 0) {
+          const idx = dirts.indexOf(best);
+          if (idx >= 0) dirts.splice(idx, 1);
+          this.cool = 0.22; this.carry = 0.5;
+        }
+      } else {
+        this.wander += rand(-1, 1) * dt * 3;
+        ax += Math.cos(this.wander);
+        ay += Math.sin(this.wander) * 0.4;
+      }
+      this.vx += ax * 90 * dt;
+      this.vy += ay * 90 * dt;
+      this.vx *= 0.9; this.vy *= 0.9;
+      let spd = Math.hypot(this.vx, this.vy);
+      const max = 62;
+      if (spd > max) { this.vx = this.vx / spd * max; this.vy = this.vy / spd * max; }
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.x = clamp(this.x, 8, W - 8);
+      this.y = clamp(this.y, H * 0.14, H - 10);
+      if (this.vx > 1) this.dir = 1; else if (this.vx < -1) this.dir = -1;
+      if (this.cool > 0) this.cool -= dt;
+      if (this.carry > 0) this.carry -= dt;
+      this.leg += dt * (7 + spd * 0.15);
+    }
+    draw() {
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.scale(this.dir, 1);
+      const s = this.size;
+      // Cola / abdomen segmentado
+      ctx.save();
+      ctx.rotate(-0.15);
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.2, 0);
+      ctx.quadraticCurveTo(-s * 1.1, -s * 0.1, -s * 1.5, -s * 0.5);
+      ctx.quadraticCurveTo(-s * 1.2, 0, -s * 1.5, s * 0.5);
+      ctx.quadraticCurveTo(-s * 1.1, s * 0.1, -s * 0.2, 0);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(210,120,90,0.85)';
+      ctx.fill();
+      ctx.restore();
+      // Cuerpo (cefalotórax curvo)
+      const g = ctx.createLinearGradient(0, -s, 0, s);
+      g.addColorStop(0, '#f0a074');
+      g.addColorStop(1, '#c86a48');
+      ctx.beginPath();
+      ctx.moveTo(s * 0.9, -s * 0.15);
+      ctx.quadraticCurveTo(s * 0.2, -s * 0.7, -s * 0.6, -s * 0.35);
+      ctx.quadraticCurveTo(-s * 0.9, 0, -s * 0.5, s * 0.35);
+      ctx.quadraticCurveTo(s * 0.2, s * 0.55, s * 0.9, s * 0.15);
+      ctx.closePath();
+      ctx.fillStyle = g;
+      ctx.fill();
+      // Patas (se mueven)
+      ctx.strokeStyle = 'rgba(180,90,60,0.9)';
+      ctx.lineWidth = 1.1;
+      for (let i = 0; i < 5; i++) {
+        const px = s * 0.5 - i * s * 0.28;
+        const sw = Math.sin(this.leg + i * 0.8) * s * 0.25;
+        ctx.beginPath();
+        ctx.moveTo(px, s * 0.2);
+        ctx.lineTo(px - s * 0.1, s * 0.7 + sw);
+        ctx.stroke();
+      }
+      // Antenas
+      ctx.beginPath();
+      ctx.moveTo(s * 0.85, -s * 0.1);
+      ctx.quadraticCurveTo(s * 1.6, -s * 0.4 + Math.sin(this.leg) * 2, s * 1.9, -s * 0.1);
+      ctx.moveTo(s * 0.85, 0);
+      ctx.quadraticCurveTo(s * 1.5, s * 0.2 + Math.sin(this.leg + 1) * 2, s * 1.8, s * 0.3);
+      ctx.stroke();
+      // Ojo
+      ctx.beginPath();
+      ctx.arc(s * 0.7, -s * 0.25, s * 0.14, 0, TAU);
+      ctx.fillStyle = '#111';
+      ctx.fill();
+      // Bulto de comida si lleva
+      if (this.carry > 0) {
+        ctx.beginPath();
+        ctx.arc(s * 0.1, s * 0.5, s * 0.22, 0, TAU);
+        ctx.fillStyle = 'rgba(120,90,50,0.9)';
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  // ------------------------------------------------------------------
+  //  Dibujos de cada especie (peces dibujados apuntando a +x)
+  // ------------------------------------------------------------------
+  function bodyPath(ctx, rx, ry) {
+    ctx.beginPath();
+    ctx.moveTo(rx, 0);
+    ctx.bezierCurveTo(rx * 0.4, -ry, -rx * 0.5, -ry, -rx * 0.85, 0);
+    ctx.bezierCurveTo(-rx * 0.5, ry, rx * 0.4, ry, rx, 0);
+    ctx.closePath();
+  }
+  function eye(ctx, x, y, r) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x + r * 0.3, y, r * 0.55, 0, TAU); ctx.fillStyle = '#111'; ctx.fill();
+  }
+
+  function drawTetra(ctx, f) {
+    const s = f.size;
+    const wag = Math.sin(f.tail) * 0.5;
+    // Cola traslúcida
+    ctx.save();
+    ctx.translate(-s * 0.85, 0); ctx.rotate(wag);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-s * 0.7, -s * 0.45);
+    ctx.lineTo(-s * 0.45, 0);
+    ctx.lineTo(-s * 0.7, s * 0.45);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(150,220,255,0.55)';
+    ctx.fill();
+    ctx.restore();
+    // Cuerpo
+    const g = ctx.createLinearGradient(0, -s * 0.6, 0, s * 0.6);
+    g.addColorStop(0, '#39d0ff');
+    g.addColorStop(0.55, '#8fe9ff');
+    g.addColorStop(0.62, '#cfeeff');
+    g.addColorStop(1, '#e9f7ff');
+    bodyPath(ctx, s * 1.15, s * 0.6);
+    ctx.fillStyle = g; ctx.fill();
+    // Franja roja inferior trasera
+    ctx.save();
+    bodyPath(ctx, s * 1.15, s * 0.6); ctx.clip();
+    ctx.fillStyle = '#ff3b5c';
+    ctx.beginPath();
+    ctx.moveTo(-s * 1.0, s * 0.15);
+    ctx.lineTo(s * 0.1, s * 0.25);
+    ctx.lineTo(s * 0.1, s * 0.6);
+    ctx.lineTo(-s * 1.0, s * 0.6);
+    ctx.closePath(); ctx.fill();
+    // Línea azul neón superior
+    ctx.strokeStyle = 'rgba(90,230,255,0.9)'; ctx.lineWidth = s * 0.12;
+    ctx.beginPath(); ctx.moveTo(s * 0.9, -s * 0.15); ctx.lineTo(-s * 0.9, -s * 0.05); ctx.stroke();
+    ctx.restore();
+    eye(ctx, s * 0.7, -s * 0.12, s * 0.16);
+  }
+
+  function drawClown(ctx, f) {
+    const s = f.size;
+    const wag = Math.sin(f.tail) * 0.55;
+    // Cola
+    ctx.save();
+    ctx.translate(-s * 0.8, 0); ctx.rotate(wag);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-s * 0.7, -s * 0.6, -s * 0.85, -s * 0.1);
+    ctx.quadraticCurveTo(-s * 0.6, 0, -s * 0.85, s * 0.1);
+    ctx.quadraticCurveTo(-s * 0.7, s * 0.6, 0, 0);
+    ctx.closePath();
+    ctx.fillStyle = '#ff7a1a'; ctx.fill();
+    ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = s * 0.08; ctx.stroke();
+    ctx.restore();
+    // Aleta dorsal
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.4, -s * 0.55);
+    ctx.quadraticCurveTo(0, -s * 1.0, s * 0.5, -s * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = '#ff7a1a'; ctx.fill();
+    ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = s * 0.07; ctx.stroke();
+    // Cuerpo
+    bodyPath(ctx, s * 1.1, s * 0.72);
+    ctx.fillStyle = '#ff8420'; ctx.fill();
+    // Bandas blancas con borde negro
+    ctx.save();
+    bodyPath(ctx, s * 1.1, s * 0.72); ctx.clip();
+    const bands = [[-0.55, 0.22], [0.05, 0.26], [0.62, 0.2]];
+    for (const b of bands) {
+      const bx = s * b[0], bw = s * b[1];
+      ctx.fillStyle = '#111';
+      ctx.fillRect(bx - bw - s * 0.05, -s, bw * 2 + s * 0.1, s * 2);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(bx - bw, -s, bw * 2, s * 2);
+    }
+    ctx.restore();
+    bodyPath(ctx, s * 1.1, s * 0.72);
+    ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = s * 0.06; ctx.stroke();
+    eye(ctx, s * 0.72, -s * 0.18, s * 0.15);
+  }
+
+  function drawAngelfish(ctx, f) {
+    const s = f.size;
+    const wag = Math.sin(f.tail) * 0.4;
+    // Aletas dorsal y anal muy largas (triángulos)
+    ctx.fillStyle = 'rgba(230,235,240,0.9)';
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.1, -s * 0.3);
+    ctx.quadraticCurveTo(-s * 0.2, -s * 1.9, s * 0.5, -s * 1.5);
+    ctx.quadraticCurveTo(s * 0.2, -s * 0.5, s * 0.6, -s * 0.2);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.1, s * 0.3);
+    ctx.quadraticCurveTo(-s * 0.2, s * 1.9, s * 0.5, s * 1.5);
+    ctx.quadraticCurveTo(s * 0.2, s * 0.5, s * 0.6, s * 0.2);
+    ctx.closePath(); ctx.fill();
+    // Filamentos pélvicos
+    ctx.strokeStyle = 'rgba(240,240,245,0.9)'; ctx.lineWidth = s * 0.06;
+    ctx.beginPath();
+    ctx.moveTo(s * 0.3, s * 0.4);
+    ctx.quadraticCurveTo(s * 0.1 + Math.sin(f.tail) * 3, s * 1.3, s * 0.5, s * 2.0);
+    ctx.moveTo(s * 0.3, -s * 0.4);
+    ctx.quadraticCurveTo(s * 0.1 + Math.sin(f.tail) * 3, -s * 1.3, s * 0.5, -s * 2.0);
+    ctx.stroke();
+    // Cola pequeña
+    ctx.save();
+    ctx.translate(-s * 0.7, 0); ctx.rotate(wag);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-s * 0.6, -s * 0.4);
+    ctx.lineTo(-s * 0.4, 0);
+    ctx.lineTo(-s * 0.6, s * 0.4);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(220,225,235,0.85)'; ctx.fill();
+    ctx.restore();
+    // Cuerpo alto (discoidal)
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s * 0.85, s * 1.05, 0, 0, TAU);
+    const g = ctx.createLinearGradient(0, -s, 0, s);
+    g.addColorStop(0, '#f2f4f7');
+    g.addColorStop(0.5, '#d9dee6');
+    g.addColorStop(1, '#aeb6c2');
+    ctx.fillStyle = g; ctx.fill();
+    // Rayas verticales negras
+    ctx.clip();
+    ctx.fillStyle = 'rgba(20,20,25,0.85)';
+    const rx = [-0.45, -0.05, 0.4];
+    for (const b of rx) {
+      ctx.save();
+      ctx.translate(s * b, 0); ctx.rotate(0.08);
+      ctx.fillRect(-s * 0.09, -s * 1.2, s * 0.18, s * 2.4);
+      ctx.restore();
+    }
+    ctx.restore();
+    // Contorno
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s * 0.85, s * 1.05, 0, 0, TAU);
+    ctx.strokeStyle = 'rgba(120,120,130,0.6)'; ctx.lineWidth = s * 0.05; ctx.stroke();
+    eye(ctx, s * 0.5, -s * 0.25, s * 0.16);
+  }
+
+  function drawGoldfish(ctx, f) {
+    const s = f.size;
+    const wag = Math.sin(f.tail) * 0.6;
+    // Cola doble y larga (velo)
+    ctx.save();
+    ctx.translate(-s * 0.7, 0); ctx.rotate(wag);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-s * 0.8, -s * 1.0, -s * 1.6, -s * 0.7, -s * 1.7, -s * 0.1);
+    ctx.bezierCurveTo(-s * 1.3, 0, -s * 1.3, 0, -s * 1.7, s * 0.1);
+    ctx.bezierCurveTo(-s * 1.6, s * 0.7, -s * 0.8, s * 1.0, 0, 0);
+    ctx.closePath();
+    const tg = ctx.createLinearGradient(0, 0, -s * 1.7, 0);
+    tg.addColorStop(0, 'rgba(255,150,60,0.95)');
+    tg.addColorStop(1, 'rgba(255,210,120,0.55)');
+    ctx.fillStyle = tg; ctx.fill();
+    ctx.strokeStyle = 'rgba(220,110,40,0.5)'; ctx.lineWidth = s * 0.05; ctx.stroke();
+    ctx.restore();
+    // Aleta dorsal
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.2, -s * 0.5);
+    ctx.quadraticCurveTo(s * 0.1, -s * 1.1, s * 0.55, -s * 0.45);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,150,60,0.9)'; ctx.fill();
+    // Cuerpo redondo
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s * 1.0, s * 0.85, 0, 0, TAU);
+    const g = ctx.createRadialGradient(-s * 0.2, -s * 0.2, s * 0.2, 0, 0, s * 1.1);
+    g.addColorStop(0, '#ffd27a');
+    g.addColorStop(0.6, '#ff9a2e');
+    g.addColorStop(1, '#f2701a');
+    ctx.fillStyle = g; ctx.fill();
+    // Escamas sugeridas
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0, 0, s * 1.0, s * 0.85, 0, 0, TAU); ctx.clip();
+    ctx.strokeStyle = 'rgba(255,220,150,0.35)'; ctx.lineWidth = 1;
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.arc(i * s * 0.35, 0, s * 0.3, -0.6, 0.6);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s * 1.0, s * 0.85, 0, 0, TAU);
+    ctx.strokeStyle = 'rgba(200,90,30,0.5)'; ctx.lineWidth = s * 0.05; ctx.stroke();
+    eye(ctx, s * 0.62, -s * 0.2, s * 0.18);
+  }
+
+  function drawGuppy(ctx, f) {
+    const s = f.size;
+    const wag = Math.sin(f.tail) * 0.5;
+    // Gran cola en abanico de colores
+    ctx.save();
+    ctx.translate(-s * 0.75, 0); ctx.rotate(wag);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-s * 0.6, -s * 1.1, -s * 1.5, -s * 0.9, -s * 1.6, 0);
+    ctx.bezierCurveTo(-s * 1.5, s * 0.9, -s * 0.6, s * 1.1, 0, 0);
+    ctx.closePath();
+    const tg = ctx.createLinearGradient(0, -s, 0, s);
+    tg.addColorStop(0, 'rgba(255,90,170,0.85)');
+    tg.addColorStop(0.5, 'rgba(150,110,255,0.8)');
+    tg.addColorStop(1, 'rgba(80,200,255,0.85)');
+    ctx.fillStyle = tg; ctx.fill();
+    // Motas de color
+    const spots = ['rgba(255,220,80,0.9)', 'rgba(255,80,120,0.9)', 'rgba(90,230,255,0.9)'];
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.arc(-s * (0.5 + (i % 3) * 0.3), ((i % 2) - 0.5) * s * 0.7, s * 0.12, 0, TAU);
+      ctx.fillStyle = spots[i % spots.length]; ctx.fill();
+    }
+    ctx.restore();
+    // Cuerpo delgado iridiscente
+    ctx.beginPath();
+    ctx.moveTo(s * 1.1, 0);
+    ctx.quadraticCurveTo(s * 0.2, -s * 0.45, -s * 0.75, -s * 0.12);
+    ctx.quadraticCurveTo(-s * 0.85, 0, -s * 0.75, s * 0.12);
+    ctx.quadraticCurveTo(s * 0.2, s * 0.45, s * 1.1, 0);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, -s * 0.4, 0, s * 0.4);
+    g.addColorStop(0, '#bfe98a');
+    g.addColorStop(0.5, '#7fd0c0');
+    g.addColorStop(1, '#5aa9d6');
+    ctx.fillStyle = g; ctx.fill();
+    // Pequeña aleta dorsal
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.1, -s * 0.35);
+    ctx.quadraticCurveTo(s * 0.15, -s * 0.7, s * 0.4, -s * 0.3);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(120,200,180,0.7)'; ctx.fill();
+    eye(ctx, s * 0.78, -s * 0.1, s * 0.15);
+  }
+
+  // ------------------------------------------------------------------
+  //  Factorías de otros elementos
+  // ------------------------------------------------------------------
+  function makeBubble() {
+    return { x: rand(0, W), y: H + rand(0, 60), r: rand(1.5, 5), sp: rand(28, 60), ph: rand(0, TAU), amp: rand(6, 18) };
+  }
+  function makeDirt() {
+    return { x: rand(0, W), y: rand(H * 0.08, H - 6), r: rand(2, 5), vx: rand(-4, 4), vy: rand(-3, 3), hue: rand(0, 1) };
+  }
+  function makeFood(x, y) {
+    return { x: x + rand(-8, 8), y: y + rand(-6, 6), vx: rand(-6, 6), vy: rand(4, 16), r: rand(2, 3.6), life: rand(9, 14), eaten: false, ph: rand(0, TAU) };
+  }
+  function makeRay(i) {
+    return { x: rand(0.1, 0.9), w: rand(40, 110), dx: rand(-120, 120), ph: rand(0, TAU), sp: rand(0.05, 0.14) };
+  }
+  function makeAlgae() {
+    return {
+      x: rand(0, W), h: rand(H * 0.25, H * 0.6), segs: 9, phase: rand(0, TAU),
+      speed: rand(0.5, 1.1), sway: rand(20, 55), width: rand(5, 12),
+      hue: rand(90, 150), front: Math.random() < 0.3
+    };
+  }
+
+  function layoutAlgae() {
+    algae.length = 0;
+    const count = Math.round(clamp(W / 130, 5, 14));
+    for (let i = 0; i < count; i++) { const a = makeAlgae(); a.x = (i + 0.5) / count * W + rand(-30, 30); algae.push(a); }
+  }
+  function layoutRays() {
+    rays.length = 0;
+    for (let i = 0; i < 6; i++) rays.push(makeRay(i));
+  }
+
+  function addFish(nearX, nearY, sp) {
+    let x, y;
+    if (nearX != null) { x = clamp(nearX + rand(-40, 40), 20, W - 20); y = clamp(nearY + rand(-40, 40), 20, H - 20); }
+    else { x = rand(40, W - 40); y = rand(40, H - 40); }
+    fishes.push(new Fish(sp || SPECIES[Math.floor(Math.random() * SPECIES.length)], x, y));
+  }
+  function setFishCount(target) {
+    while (fishes.length > target) fishes.pop();
+    while (fishes.length < target) {
+      // Añadir cerca de un pez existente para mantener grupos
+      if (fishes.length && Math.random() < 0.8) {
+        const ref = fishes[Math.floor(Math.random() * fishes.length)];
+        addFish(ref.x, ref.y, ref.sp);
+      } else {
+        addFish();
+      }
+    }
+  }
+  function addShrimp() { shrimps.push(new Shrimp(rand(20, W - 20), rand(H * 0.4, H - 20))); }
+  function setShrimpCount(target) {
+    while (shrimps.length > target) shrimps.pop();
+    while (shrimps.length < target) addShrimp();
+  }
+
+  function dropFood(x, y) {
+    const n = Math.floor(rand(4, 8));
+    for (let i = 0; i < n; i++) if (foods.length < 120) foods.push(makeFood(x, y));
+  }
+
+  // ------------------------------------------------------------------
+  //  Inicialización
+  // ------------------------------------------------------------------
+  function init() {
+    resize();
+    layoutAlgae();
+    layoutRays();
+    // Bancos iniciales por especie
+    const perSchool = 4;
+    for (let s = 0; s < SPECIES.length; s++) {
+      const bx = rand(W * 0.15, W * 0.85), by = rand(H * 0.2, H * 0.8);
+      for (let i = 0; i < perSchool; i++) addFish(bx, by, SPECIES[s]);
+    }
+    setFishCount(18);
+    setShrimpCount(8);
+    for (let i = 0; i < 26; i++) bubbles.push(makeBubble());
+    for (let i = 0; i < 40; i++) dirts.push(makeDirt()); // tanque arranca medio sucio
+  }
+
+  window.addEventListener('resize', () => { resize(); layoutAlgae(); layoutRays(); });
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    dropFood(e.clientX - rect.left, e.clientY - rect.top);
+  });
+
+  // ------------------------------------------------------------------
+  //  Actualización
+  // ------------------------------------------------------------------
+  function update(dt) {
+    simTime += dt;
+    // Transición día/noche (usa tiempo real, no escalado)
+    nightMix += ((night ? 1 : 0) - nightMix) * Math.min(1, dt * 1000 / 1000 + 0.04);
+    nightMix = clamp(nightMix, 0, 1);
+
+    // Ensuciamiento aleatorio: la velocidad cambia al azar (paseo aleatorio)
+    dirtRate += rand(-1, 1) * dt * 2.2;
+    dirtRate = clamp(dirtRate, 0.4, 10);
+    dirtAccum += dirtRate * dt;
+    while (dirtAccum >= 1) {
+      dirtAccum -= 1;
+      if (dirts.length < MAXDIRT) dirts.push(makeDirt());
+    }
+
+    // Peces
+    for (let i = 0; i < fishes.length; i++) fishes[i].update(dt);
+    // Quitar comida ya consumida
+    for (let i = foods.length - 1; i >= 0; i--) {
+      const f = foods[i];
+      if (f.eaten) { foods.splice(i, 1); continue; }
+      f.vy += 8 * dt; // hundimiento
+      f.x += f.vx * dt + Math.sin(simTime * 2 + f.ph) * 4 * dt;
+      f.y += f.vy * dt;
+      f.vx *= 0.96;
+      f.life -= dt;
+      if (f.y > H - 8) { f.y = H - 8; f.vy = 0; }
+      if (f.life <= 0) foods.splice(i, 1);
+    }
+    // Camarones
+    for (let i = 0; i < shrimps.length; i++) shrimps[i].update(dt);
+    // Suciedad a la deriva
+    for (let i = 0; i < dirts.length; i++) {
+      const d = dirts[i];
+      d.x += d.vx * dt; d.y += d.vy * dt;
+      if (d.x < 0 || d.x > W) d.vx *= -1;
+      if (d.y < H * 0.06 || d.y > H - 4) d.vy *= -1;
+      d.x = clamp(d.x, 0, W); d.y = clamp(d.y, H * 0.06, H - 4);
+    }
+    // Burbujas
+    for (let i = 0; i < bubbles.length; i++) {
+      const b = bubbles[i];
+      b.y -= b.sp * dt;
+      b.x += Math.sin(simTime * 2 + b.ph) * b.amp * dt;
+      if (b.y < -10) { bubbles[i] = makeBubble(); bubbles[i].y = H + rand(0, 40); }
+    }
+  }
+
+  // ------------------------------------------------------------------
+  //  Dibujo
+  // ------------------------------------------------------------------
+  function drawAlgaeRibbon(a) {
+    const pts = [];
+    for (let i = 0; i <= a.segs; i++) {
+      const t = i / a.segs;
+      const y = H - t * a.h;
+      const sway = Math.sin(a.phase + t * 3 + simTime * a.speed) * (t * t) * a.sway;
+      pts.push({ x: a.x + sway, y: y, w: a.width * (1 - t * 0.75) });
+    }
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x - pts[0].w, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x - pts[i].w, pts[i].y);
+    for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(pts[i].x + pts[i].w, pts[i].y);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, H, 0, H - a.h);
+    g.addColorStop(0, 'hsl(' + a.hue + ',55%,22%)');
+    g.addColorStop(1, 'hsl(' + a.hue + ',60%,42%)');
+    ctx.fillStyle = g;
+    ctx.fill();
+  }
+
+  function draw() {
+    // Fondo (agua) según día/noche
+    const top = mix(dayTop, nightTop, nightMix);
+    const bot = mix(dayBot, nightBot, nightMix);
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, rgb(top));
+    g.addColorStop(1, rgb(bot));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // Rayos de luz (más intensos de día)
+    const rayAlpha = lerp(0.16, 0.05, nightMix);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const r of rays) {
+      const sway = Math.sin(simTime * r.sp + r.ph) * 40;
+      const x0 = r.x * W + sway;
+      const grad = ctx.createLinearGradient(x0, 0, x0 + r.dx, H);
+      const col = nightMix > 0.5 ? '150,190,255' : '255,250,220';
+      grad.addColorStop(0, 'rgba(' + col + ',' + rayAlpha + ')');
+      grad.addColorStop(1, 'rgba(' + col + ',0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(x0 - r.w / 2, 0);
+      ctx.lineTo(x0 + r.w / 2, 0);
+      ctx.lineTo(x0 + r.dx + r.w * 0.9, H);
+      ctx.lineTo(x0 + r.dx - r.w * 0.2, H);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Luna / sol sutil en la superficie
+    const orbX = W * 0.8, orbY = H * 0.12;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const orb = ctx.createRadialGradient(orbX, orbY, 0, orbX, orbY, 120);
+    if (nightMix > 0.5) { orb.addColorStop(0, 'rgba(200,220,255,0.5)'); orb.addColorStop(1, 'rgba(200,220,255,0)'); }
+    else { orb.addColorStop(0, 'rgba(255,240,190,0.5)'); orb.addColorStop(1, 'rgba(255,240,190,0)'); }
+    ctx.fillStyle = orb;
+    ctx.beginPath(); ctx.arc(orbX, orbY, 120, 0, TAU); ctx.fill();
+    ctx.restore();
+
+    // Algas traseras
+    for (const a of algae) if (!a.front) drawAlgaeRibbon(a);
+
+    // Suciedad (partículas)
+    for (const d of dirts) {
+      ctx.beginPath();
+      const c = d.hue < 0.5 ? 'rgba(120,110,60,0.7)' : 'rgba(90,120,60,0.65)';
+      ctx.fillStyle = c;
+      ctx.arc(d.x, d.y, d.r, 0, TAU);
+      ctx.fill();
+    }
+
+    // Comida
+    for (const f of foods) {
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, TAU);
+      ctx.fillStyle = '#c8963c';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(f.x - f.r * 0.3, f.y - f.r * 0.3, f.r * 0.4, 0, TAU);
+      ctx.fillStyle = 'rgba(255,220,150,0.7)';
+      ctx.fill();
+    }
+
+    // Camarones
+    for (const s of shrimps) s.draw();
+
+    // Peces
+    for (const f of fishes) f.draw();
+
+    // Algas delanteras (profundidad)
+    for (const a of algae) if (a.front) drawAlgaeRibbon(a);
+
+    // Burbujas
+    ctx.save();
+    for (const b of bubbles) {
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, TAU);
+      ctx.strokeStyle = 'rgba(220,245,255,0.6)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(b.x - b.r * 0.3, b.y - b.r * 0.3, b.r * 0.3, 0, TAU);
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Capa de turbidez (mientras más sucio, más opaco)
+    const dirtFrac = clamp(dirts.length / MAXDIRT, 0, 1);
+    if (dirtFrac > 0.01) {
+      ctx.fillStyle = 'rgba(70, 80, 40,' + (dirtFrac * 0.42) + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Brillo de la superficie del agua
+    const surf = ctx.createLinearGradient(0, 0, 0, 40);
+    surf.addColorStop(0, 'rgba(255,255,255,' + lerp(0.18, 0.06, nightMix) + ')');
+    surf.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = surf;
+    ctx.fillRect(0, 0, W, 40);
+  }
+
+  // ------------------------------------------------------------------
+  //  HUD (se actualiza ~5 veces por segundo)
+  // ------------------------------------------------------------------
+  const cleanVal = document.getElementById('cleanVal');
+  const cleanBar = document.getElementById('cleanBar');
+  const dirtInfo = document.getElementById('dirtInfo');
+  let hudTimer = 0;
+  function updateHUD(dt) {
+    hudTimer += dt;
+    if (hudTimer < 0.2) return;
+    hudTimer = 0;
+    const frac = clamp(dirts.length / MAXDIRT, 0, 1);
+    const clean = Math.round((1 - frac) * 100);
+    cleanVal.textContent = clean + '%';
+    cleanBar.style.width = clean + '%';
+    let label;
+    if (dirtRate < 2.5) label = 'lento';
+    else if (dirtRate < 6) label = 'normal';
+    else if (dirtRate < 8.5) label = 'rápido';
+    else label = '¡muy rápido!';
+    dirtInfo.textContent = 'Ensuciamiento: ' + label + '  ·  Peces: ' + fishes.length + '  ·  Camarones: ' + shrimps.length;
+  }
+
+  // ------------------------------------------------------------------
+  //  Bucle principal
+  // ------------------------------------------------------------------
+  let last = performance.now();
+  function loop(now) {
+    let dt = (now - last) / 1000;
+    last = now;
+    if (dt > 0.05) dt = 0.05; // evita saltos si la pestaña se va atrás
+    const sdt = dt * timeScale;
+    update(sdt);
+    updateHUD(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  // ------------------------------------------------------------------
+  //  Controles de la interfaz
+  // ------------------------------------------------------------------
+  const fishRange = document.getElementById('fishRange');
+  const fishVal = document.getElementById('fishVal');
+  const shrimpRange = document.getElementById('shrimpRange');
+  const shrimpVal = document.getElementById('shrimpVal');
+  const speedRange = document.getElementById('speedRange');
+  const speedVal = document.getElementById('speedVal');
+  const btnDay = document.getElementById('btnDay');
+
+  fishRange.addEventListener('input', () => {
+    const v = parseInt(fishRange.value, 10);
+    fishVal.textContent = v;
+    setFishCount(v);
+  });
+  shrimpRange.addEventListener('input', () => {
+    const v = parseInt(shrimpRange.value, 10);
+    shrimpVal.textContent = v;
+    setShrimpCount(v);
+  });
+  speedRange.addEventListener('input', () => {
+    timeScale = parseInt(speedRange.value, 10);
+    speedVal.textContent = timeScale + 'x';
+  });
+  btnDay.addEventListener('click', () => {
+    night = !night;
+    btnDay.classList.toggle('night', night);
+    btnDay.textContent = night ? '☀️ Cambiar a día' : '🌙 Cambiar a noche';
+  });
+
+  // Arranque
+  init();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

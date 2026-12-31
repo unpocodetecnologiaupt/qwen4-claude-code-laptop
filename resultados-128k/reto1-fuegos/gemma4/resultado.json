@@ -1,0 +1,33 @@
+{
+  "modelo": "gemma4",
+  "reto": "reto1-fuegos",
+  "nombre_reto": "Fuegos artificiales",
+  "configuracion": "referencia3800",
+  "esfuerzo": "xhigh",
+  "sin_actividad": false,
+  "tiempo_total_s": 410.7,
+  "tokens_escritos": 10739,
+  "segundos_escribiendo": 307.3,
+  "velocidad_tok_s": 34.94,
+  "tokens_leidos": 24047,
+  "gpu_uso_promedio": 86.9,
+  "vram_max_mib": 7668.0,
+  "temp_max_c": 65.0,
+  "capas_gpu": "31/31",
+  "contexto": 131072,
+  "termino": true,
+  "se_acabo_el_tiempo": false,
+  "creo_index": true,
+  "falla_servidor": false,
+  "codigo_salida": 0,
+  "turnos": 3,
+  "resultado_agente": "success",
+  "herramientas": {
+    "Write": 2
+  },
+  "texto_final": "El objetivo ha sido cumplido. He creado un archivo `index.html` único que contiene todo lo necesario (HTML, CSS y JavaScript) para ejecutar el espectáculo de fuegos artificiales sin necesidad de librerías externas ni conexión a internet.\n\n### Características implementadas:\n*   **Espectáculo Visual**: Los cohetes suben con una estela de luz y explotan en partículas de colores que caen siguiendo las leyes de la gravedad y se desvanecen gradualmente.\n*   **Reflejos en el Agua**: Se ha implementado un efecto de reflexión donde las explosiones se proyectan en la superficie del agua con una opacidad reducida, creando un efecto de profundidad.\n*   **Ciudad Nocturna**: Se ha dibujado una silueta de edificios con ventanas iluminadas para dar contexto al escenario.\n*   **Lanzamiento Automático**: El sistema lanza cohetes de forma aleatoria para mantener el espectáculo constante.\n*   **Interacción con Clic**: Al hacer clic, se lanza un cohete desde un origen aleatorio en la parte inferior hacia el punto del clic. He aplicado la restricción matemática para asegurar que la trayectoria **nunca supere los 45 grados respecto a la vertical**.\n*   **Botón \"Gran Final\"**: Un botón estilizado que, al ser pulsado, desencadena una ráfaga de 30 cohetes en pocos segundos.\n*   **Diseño Responsivo**: El canvas se ajusta automáticamente al tamaño de la ventana del navegador.\n\nEl archivo se encuentra en `C:\\AI\\trabajo-agente\\fea48a65\\index.html`.",
+  "fallido": false,
+  "motivo_fallo": null,
+  "primera_version_min": 3.3,
+  "copias": {}
+}

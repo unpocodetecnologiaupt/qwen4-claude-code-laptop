@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Espectáculo de Fuegos Artificiales</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            overflow: hidden;
+            background: #000;
+        }
+        canvas {
+            display: block;
+        }
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+        }
+        #grandFinale {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 15px 30px;
+            font-size: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.5);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        #grandFinale:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.7);
+        }
+        #grandFinale:active {
+            transform: scale(0.98);
+        }
+        #instructions {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: rgba(255, 255, 255, 0.7);
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            z-index: 100;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <div id="instructions">Click en cualquier lugar para lanzar un cohete</div>
+    <button id="grandFinale">Gran final</button>
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height, waterLine;
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            waterLine = height * 0.75;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Paleta de colores para fuegos artificiales
+        const colors = [
+            ['#FF0000', '#FF4400', '#FF8800'],
+            ['#00FF00', '#00AA00', '#006600'],
+            ['#0000FF', '#0044FF', '#0000CC'],
+            ['#FFFF00', '#BBBB00', '#888800'],
+            ['#FF00FF', '#AA00AA', '#660066'],
+            ['#00FFFF', '#00AAAA', '#006666'],
+            ['#FFA500', '#CC8800', '#996600'],
+            ['#FFFFFF', '#DDDDDD', '#AAAAAA'],
+            ['#8B00FF', '#6600CC', '#440099'],
+            ['#FF69B4', '#CC4488', '#993366']
+        ];
+
+        // Ciudad de noche
+        class Building {
+            constructor(x, width, height) {
+                this.x = x;
+                this.width = width;
+                this.height = height;
+                this.windows = [];
+                this.generateWindows();
+            }
+
+            generateWindows() {
+                const numWindows = Math.floor(this.width * this.height / 400);
+                for (let i = 0; i < numWindows; i++) {
+                    if (Math.random() > 0.3) {
+                        this.windows.push({
+                            x: Math.random() * this.width,
+                            y: Math.random() * this.height,
+                            lit: Math.random() > 0.4,
+                            flicker: Math.random()
+                        });
+                    }
+                }
+            }
+
+            draw() {
+                // Silueta principal
+                ctx.fillStyle = '#1a1a2e';
+                ctx.fillRect(this.x, waterLine - this.height, this.width, this.height);
+
+                // Ventanas
+                this.windows.forEach(win => {
+                    if (win.lit) {
+                        const flicker = Math.sin(Date.now() * 0.003 * win.flicker) * 0.2 + 0.8;
+                        ctx.fillStyle = `rgba(255, ${Math.floor(200 * flicker)}, 100, ${0.3 * flicker})`;
+                        const winWidth = Math.max(2, this.width / 20);
+                        const winHeight = Math.max(1.5, this.height / 15);
+                        ctx.fillRect(
+                            this.x + win.x - winWidth/2,
+                            waterLine - this.height + win.y - winHeight/2,
+                            winWidth,
+                            winHeight
+                        );
+                    }
+                });
+            }
+        }
+
+        const buildings = [];
+        for (let i = 0; i < 15; i++) {
+            const x = i * 120 + Math.random() * 20;
+            const width = 80 + Math.random() * 60;
+            const height = 100 + Math.random() * 250;
+            buildings.push(new Building(x, width, height));
+        }
+
+        // Reflejos en el agua
+        class Reflection {
+            constructor(x, y, color, width, height) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.width = width;
+                this.height = height;
+                this.alpha = 1;
+                this.spread = 0;
+            }
+
+            update() {
+                this.y += 0.3;
+                this.height *= 0.98;
+                this.alpha -= 0.005;
+                this.spread += 0.02;
+            }
+
+            draw() {
+                if (this.alpha <= 0) return;
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                const spreadX = this.spread * this.width;
+                ctx.beginPath();
+                ctx.ellipse(this.x, waterLine + 20, this.width + spreadX, this.height, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Estela del cohete
+        class Trail {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.history = [];
+                this.maxHistory = 10;
+            }
+
+            update(x, y) {
+                this.history.push({ x, y });
+                if (this.history.length > this.maxHistory) {
+                    this.history.shift();
+                }
+            }
+
+            draw() {
+                if (this.history.length < 2) return;
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(this.history[0].x, this.history[0].y);
+                for (let i = 1; i < this.history.length; i++) {
+                    ctx.lineTo(this.history[i].x, this.history[i].y);
+                }
+                const gradient = ctx.createLinearGradient(
+                    this.history[0].x, this.history[0].y,
+                    this.x, this.y
+                );
+                gradient.addColorStop(0, 'rgba(255, 255, 255, 0)');
+                gradient.addColorStop(1, 'rgba(255, 255, 255, 0.8)');
+                ctx.strokeStyle = gradient;
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        // Partículas de la explosión
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 4 + 1;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.gravity = 0.15;
+                this.friction = 0.98;
+                this.life = 1;
+                this.decay = Math.random() * 0.01 + 0.008;
+                this.size = Math.random() * 3 + 1;
+            }
+
+            update() {
+                this.vx *= this.friction;
+                this.vy *= this.friction;
+                this.vy += this.gravity;
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life -= this.decay;
+            }
+
+            draw() {
+                if (this.life <= 0) return;
+                ctx.save();
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Chispas con efecto de centelleo
+        class Sparkle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 3 + 0.5;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.gravity = 0.12;
+                this.friction = 0.96;
+                this.life = 1;
+                this.decay = Math.random() * 0.015 + 0.01;
+                this.size = Math.random() * 2.5 + 0.5;
+                this.brightness = Math.random() * 0.5 + 0.5;
+                this.twinkle = Math.random() * Math.PI;
+            }
+
+            update() {
+                this.vx *= this.friction;
+                this.vy *= this.friction;
+                this.vy += this.gravity;
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life -= this.decay;
+                this.twinkle += 0.2;
+                this.brightness = (Math.sin(this.twinkle) + 1) / 2;
+            }
+
+            draw() {
+                if (this.life <= 0) return;
+                ctx.save();
+                ctx.globalAlpha = this.life * this.brightness;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Fuego artificial completo
+        class Firework {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.trail = new Trail(width / 2 + Math.random() * 100 - 50, height);
+                this.x = width / 2 + Math.random() * 100 - 50;
+                this.y = height;
+                this.targetY = waterLine - 100 - Math.random() * 150;
+                this.targetX = this.x + (Math.random() - 0.5) * 100;
+                this.speed = 12 + Math.random() * 6;
+                this.angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.2;
+                this.vx = Math.cos(this.angle) * this.speed;
+                this.vy = -this.speed;
+                this.color = colors[Math.floor(Math.random() * colors.length)][0];
+                this.active = true;
+                this.exploded = false;
+                this.particles = [];
+                this.sparkles = [];
+                this.reflections = [];
+                this.trailUpdate = 0;
+            }
+
+            update() {
+                if (!this.active) return;
+
+                if (!this.exploded) {
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    this.vy += 0.1; // Gravedad leve
+
+                    this.trailUpdate++;
+                    if (this.trailUpdate % 3 === 0) {
+                        this.trail.update(this.x, this.y);
+                    }
+
+                    // Reflejo en el agua
+                    if (this.y >= waterLine - 5 && this.y <= waterLine + 5) {
+                        this.reflections.push(new Reflection(
+                            this.x, waterLine,
+                            this.color,
+                            40, 10
+                        ));
+                    }
+
+                    // Explotar al llegar cerca del agua
+                    if (this.y <= this.targetY) {
+                        this.explode();
+                    }
+                } else {
+                    // Actualizar partículas
+                    this.particles.forEach(p => p.update());
+                    this.particles = this.particles.filter(p => p.life > 0);
+
+                    this.sparkles.forEach(s => s.update());
+                    this.sparkles = this.sparkles.filter(s => s.life > 0);
+
+                    this.reflections.forEach(r => r.update());
+                    this.reflections = this.reflections.filter(r => r.alpha > 0);
+
+                    this.active = false;
+                }
+            }
+
+            explode() {
+                const particleCount = 80 + Math.random() * 40;
+                const sparkleCount = 30 + Math.random() * 20;
+
+                // Partículas principales
+                for (let i = 0; i < particleCount; i++) {
+                    const hue = (Math.random() - 0.5) * 40;
+                    const sat = 70 + Math.random() * 30;
+                    const light = 40 + Math.random() * 40;
+                    const color = `hsl(${hue}, ${sat}%, ${light}%)`;
+                    this.particles.push(new Particle(this.x, this.y, color));
+                }
+
+                // Chispas brillantes
+                for (let i = 0; i < sparkleCount; i++) {
+                    const hue = (Math.random() - 0.5) * 60;
+                    const sat = 80 + Math.random() * 20;
+                    const light = 60 + Math.random() * 30;
+                    const color = `hsl(${hue}, ${sat}%, ${light}%)`;
+                    this.sparkles.push(new Sparkle(this.x, this.y, color));
+                }
+
+                // Reflejos
+                for (let i = 0; i < 3; i++) {
+                    const hue = (Math.random() - 0.5) * 30;
+                    const sat = 60 + Math.random() * 30;
+                    const light = 50 + Math.random() * 30;
+                    const color = `hsl(${hue}, ${sat}%, ${light}%)`;
+                    this.reflections.push(new Reflection(
+                        this.x + (Math.random() - 0.5) * 30,
+                        waterLine,
+                        color,
+                        50 + Math.random() * 30,
+                        15
+                    ));
+                }
+
+                this.reset();
+            }
+
+            draw() {
+                if (!this.active) return;
+
+                this.trail.draw();
+
+                // Cabeza del cohete
+                ctx.save();
+                ctx.fillStyle = '#FFF';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                this.reflections.forEach(r => r.draw());
+            }
+
+            drawExplosion() {
+                this.particles.forEach(p => p.draw());
+                this.sparkles.forEach(s => s.draw());
+                this.reflections.forEach(r => r.draw());
+            }
+        }
+
+        const fireworks = [];
+
+        function launchRandomFirework() {
+            if (Math.random() < 0.02) {
+                fireworks.push(new Firework());
+            }
+        }
+
+        function launchToClick(x, y) {
+            const firework = new Firework();
+            firework.x = Math.random() * width * 0.8 + width * 0.1;
+            firework.y = height;
+            firework.targetX = x;
+            firework.targetY = y;
+
+            const dx = x - firework.x;
+            const dy = firework.targetY - firework.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            const angle = Math.atan2(dy, dx);
+
+            // Asegurar que el ángulo no incline más de 45 grados respecto a la vertical
+            // Ángulo máximo desde vertical = 45 grados = PI/4
+            const maxAngle = Math.PI / 4;
+            let adjustedAngle = angle;
+            if (Math.abs(angle) > maxAngle) {
+                adjustedAngle = Math.sign(angle) * maxAngle;
+            }
+
+            firework.angle = adjustedAngle;
+            firework.vx = Math.cos(adjustedAngle) * firework.speed * 1.5;
+            firework.vy = -Math.abs(Math.sin(adjustedAngle)) * firework.speed * 1.5 - 2;
+            fireworks.push(firework);
+        }
+
+        function grandFinale() {
+            for (let i = 0; i < 30; i++) {
+                setTimeout(() => {
+                    fireworks.push(new Firework());
+                }, i * 50);
+            }
+        }
+
+        // Bucle principal
+        function animate() {
+            ctx.fillStyle = '#000005';
+            ctx.fillRect(0, 0, width, height);
+
+            // Dibujar ciudad
+            buildings.forEach(b => b.draw());
+
+            // Dibujar agua
+            const waterGradient = ctx.createLinearGradient(0, waterLine, 0, height);
+            waterGradient.addColorStop(0, 'rgba(30, 50, 100, 0.8)');
+            waterGradient.addColorStop(1, 'rgba(10, 20, 40, 0.95)');
+            ctx.fillStyle = waterGradient;
+            ctx.fillRect(0, waterLine, width, height - waterLine);
+
+            // Ondas en el agua
+            ctx.save();
+            ctx.strokeStyle = 'rgba(100, 150, 255, 0.1)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 5; i++) {
+                const offset = (Date.now() * 0.03 + i * 50) % 100;
+                ctx.beginPath();
+                for (let x = 0; x < width; x += 10) {
+                    const y = waterLine + Math.sin((x + offset) * 0.01 + Date.now() * 0.005) * (3 + i);
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // Actualizar y dibujar fuegos artificiales
+            launchRandomFirework();
+            fireworks.forEach(fw => {
+                fw.update();
+                fw.draw();
+            });
+            fireworks = fireworks.filter(fw => fw.active || fw.particles.some(p => p.life > 0) || fw.sparkles.some(s => s.life > 0));
+
+            // Dibujar explosiones
+            fireworks.forEach(fw => fw.drawExplosion());
+
+            requestAnimationFrame(animate);
+        }
+
+        // Event listeners
+        document.addEventListener('click', (e) => {
+            launchToClick(e.clientX, e.clientY);
+        });
+
+        document.getElementById('grandFinale').addEventListener('click', grandFinale);
+
+        // Iniciar
+        animate();
+
+        // Lanzar algunos fuegos artificiales al inicio
+        setTimeout(() => { fireworks.push(new Firework()); }, 500);
+        setTimeout(() => { fireworks.push(new Firework()); }, 1500);
+        setTimeout(() => { fireworks.push(new Firework()); }, 2500);
+    </script>
+</body>
+</html>

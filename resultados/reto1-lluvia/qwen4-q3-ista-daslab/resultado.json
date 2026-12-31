@@ -1,0 +1,41 @@
+{
+  "modelo": "qwen4-q3-ista-daslab",
+  "reto": "reto1-lluvia",
+  "nombre_reto": "Lluvia y nieve",
+  "configuracion": "referencia3400",
+  "esfuerzo": "xhigh",
+  "sin_actividad": false,
+  "tiempo_total_s": 2735.3,
+  "tokens_escritos": 124811,
+  "segundos_escribiendo": 2259.1,
+  "velocidad_tok_s": 55.25,
+  "tokens_leidos": 183356,
+  "gpu_uso_promedio": 82.6,
+  "vram_max_mib": 7829.0,
+  "temp_max_c": 66.0,
+  "capas_gpu": "42/42",
+  "contexto": 65536,
+  "termino": true,
+  "se_acabo_el_tiempo": false,
+  "creo_index": true,
+  "falla_servidor": false,
+  "codigo_salida": 0,
+  "turnos": 48,
+  "resultado_agente": "success",
+  "herramientas": {
+    "Bash": 8,
+    "Write": 2,
+    "Edit": 10,
+    "Read": 17,
+    "Grep": 2
+  },
+  "texto_final": "Listo. La escena está completa y verificada.\n\n## Qué hay en `index.html` (803 líneas, un solo archivo, sin dependencias)\n\n**Paisaje procedural** — cielo con degradado y halo, tres cordilleras con cumbres nevadas, franja de coníferas y suelo dibujados una sola vez en un canvas offscreen (se reconstruyen solo al redimensionar). Hierba que se inclina con el viento, niebla baja y viñeta.\n\n**Lluvia** — gotas como segmentos alineados con su velocidad (más largas cuanto más intensity), tres capas de profundidad con parallax, y **salpicadura** al tocar el suelo: droplets con gravedad más ondas elípticas expansivas.\n\n**Nieve** — copos lentos con balanceo sinusoidal, y **acumulación real**: un campo de alturas de 4 px que deposita, se relaja por ángulo de reposo y respeta un tope, así que se forman drifts sobre la curva del terreno (no un rectángulo blanco). Brilla y se derrite al volver a lluvia o al pulsar «Limpiar nieve».\n\n**Controles** — botón de cambio (con fundido cruzado lluvia↔nieve), slider de intensidad (0–100 %), slider de viento (−100…100, con ráfagas procedurales que inclinan la caída y leen km/h). Atajos: `Espacio`, `← →`, `↑ ↓`. Layout responsive para móvil.\n\n## Dos ajustes de esta última pasada\n\n- `manage()` crecía a 16 partículas/frame, así la escena tardaba ~2,7 s en llenarse al abrir o al cambiar de modo. Ahora crece a ~60/frame (factor 0,25) y se llena en ~0,2 s — sin \"pop\", porque nacen fuera de pantalla y con fundido de opacidad.\n- Quitada la variable `windSnow`, ",
+  "fallido": false,
+  "motivo_fallo": null,
+  "primera_version_min": 9.4,
+  "copias": {
+    "10min": true,
+    "20min": true,
+    "30min": true
+  }
+}

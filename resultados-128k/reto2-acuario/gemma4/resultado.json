@@ -1,0 +1,38 @@
+{
+  "modelo": "gemma4",
+  "reto": "reto2-acuario",
+  "nombre_reto": "Acuario vivo",
+  "configuracion": "referencia3800",
+  "esfuerzo": "xhigh",
+  "sin_actividad": false,
+  "tiempo_total_s": 1983.6,
+  "tokens_escritos": 56021,
+  "segundos_escribiendo": 1846.2,
+  "velocidad_tok_s": 30.34,
+  "tokens_leidos": 22195,
+  "gpu_uso_promedio": 87.7,
+  "vram_max_mib": 7668.0,
+  "temp_max_c": 66.0,
+  "capas_gpu": "31/31",
+  "contexto": 131072,
+  "termino": true,
+  "se_acabo_el_tiempo": false,
+  "creo_index": true,
+  "falla_servidor": false,
+  "codigo_salida": 0,
+  "turnos": 5,
+  "resultado_agente": "success",
+  "herramientas": {
+    "Write": 2,
+    "Edit": 1
+  },
+  "texto_final": "The previous attempt to overwrite the file was interrupted by the token limit. I will now rewrite the entire `index.html` file to ensure it is complete, functional, and meets all requirements in a single, error-free file.\n\nThe final version includes:\n1.  **4 Fish Species**: Different colors, sizes, and behaviors (fat, slim, oval).\n2.  **Advanced Movement**: Boids-inspired flocking (separation, alignment, cohesion), tail animation, and food seeking.\n3.  **Environment**: Swaying seaweed, rising bubbles, and light rays for the day mode.\n4.  **Interactive Food**: Click to drop food; fish respond to it.\n5.  **Day/Night Mode**: Changes background and light effects.\n6.  **Dirt/Cleaning System**: \n    - Visual murkiness via a brown overlay.\n    - Visible dirt particles that accumulate.\n    - Shrimp that navigate and \"eat\" the dirt particles to clean the tank.\n    - A randomized dirt accumulation rate.\n7.  **Full UI Controls**: Sliders for fish/shrimp counts and simulation speed, plus a cleaning percentage status.\n\n```html\n<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Acuario Animado</title>\n    <style>\n        body, html {\n            margin: 0;\n            padding: 0;\n            width: 100%;\n            height: 100%;\n            overflow: hidden;\n            background-color: #000;\n            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;\n        }\n\n        can",
+  "fallido": false,
+  "motivo_fallo": null,
+  "primera_version_min": 3.7,
+  "copias": {
+    "10min": true,
+    "20min": true,
+    "30min": true
+  }
+}

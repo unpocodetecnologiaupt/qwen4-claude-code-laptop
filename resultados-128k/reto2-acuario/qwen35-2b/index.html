@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animated Aquarium Simulation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            overflow: hidden;
+            background: #006994;
+            font-family: Arial, sans-serif;
+        }
+        #app {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        canvas {
+            display: block;
+        }
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 105, 148, 0.9);
+            padding: 20px;
+            border-radius: 15px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            min-width: 400px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .control-group label {
+            color: white;
+            font-size: 14px;
+        }
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        input[type="range"] {
+            width: 150px;
+            cursor: pointer;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        .btn-primary {
+            background: #ff6b6b;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #ff5252;
+        }
+        .btn-secondary {
+            background: #4ecdc4;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #3dbdb5;
+        }
+        .btn-danger {
+            background: #ff9f43;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #f57c00;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 2px solid white;
+            color: white;
+        }
+        .btn-outline:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .btn-large {
+            padding: 15px 30px;
+            font-size: 16px;
+            background: #4ecdc4;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        .btn-large:hover {
+            background: #3dbdb5;
+        }
+        .stats {
+            position: absolute;
+            top: 10px;
+            left: 20px;
+            color: white;
+            font-size: 14px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+        .status-bar {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            color: white;
+            font-size: 14px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <canvas id="aquarium"></canvas>
+        <div class="stats" id="stats">
+            <p>Time: 00:00:00</p>
+            <p>Dirtiness: <span id="dirtiness">0</span>%</p>
+            <p>Creativity: <span id="creativity">100</span>%</p>
+        </div>
+        <div class="status-bar" id="status">Day time</div>
+        <div class="controls">
+            <div class="control-group">
+                <label>Population</label>
+                <input type="range" id="population" min="5" max="50" value="15">
+                <span id="pop-display">15</span>
+            </div>
+            <div class="control-group">
+                <label>Creativity</label>
+                <input type="range" id="creativity" min="50" max="100" value="70">
+                <span id="creativity-display">70</span>
+            </div>
+            <div class="control-group">
+                <label>Time Speed</label>
+                <div class="slider-container">
+                    <button id="speed-btn" class="btn-secondary">Pause</button>
+                    <input type="range" id="speed" min="1" max="10" value="1">
+                    <span id="speed-display">1x</span>
+                </div>
+            </div>
+            <div class="control-group">
+                <button id="day-night" class="btn-secondary">Day/Night</button>
+            </div>
+            <button id="feed" class="btn-primary">Feed Fish</button>
+            <button id="clean" class="btn-danger">Clean Tank</button>
+        </div>
+    </div>
+
+    <script>
+        // Aquarium Simulation
+        const canvas = document.getElementById('aquarium');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let time = 0;
+        let dayTime = true;
+        let isPaused = false;
+        let population = 15;
+        let creativity = 70;
+        let timeSpeed = 1;
+        let dayNight = true;
+        let dirtiness = 0;
+        let dirtinessSpeed = 0.05;
+        let lastTime = 0;
+
+        // Entities
+        let fish = [];
+        let algae = [];
+        let bubbles = [];
+        let light = null;
+        let bugs = [];
+        let crabs = [];
+        let food = [];
+
+        // Fish species definitions
+        const fishSpecies = {
+            'gold': { name: 'Goldfish', color: '#FFD700', size: 8, speed: 1.5, turns: 3, colorHue: 40 },
+            'blue': { name: 'Bluegill', color: '#4169E1', size: 7, speed: 2, turns: 4, colorHue: 220 },
+            'orange': { name: 'Orangefish', color: '#FF8C00', size: 9, speed: 1.8, turns: 2, colorHue: 25 },
+            'silver': { name: 'Silverfish', color: '#C0C0C0', size: 6, speed: 3, turns: 5, colorHue: 180 }
+        };
+
+        // Algae types
+        const algaeTypes = [
+            { name: 'Green Algae', color: '#228B22', size: 5, speed: 1 },
+            { name: 'Brown Algae', color: '#8B4513', size: 6, speed: 1.5 },
+            { name: 'Red Algae', color: '#FF4500', size: 4, speed: 2 }
+        ];
+
+        // Day/Night cycles
+        const moonPhase = 0; // 0-352
+        const moonColor = '#F0F0F0'; // Day
+        const moonColorNight = '#1a0a2e'; // Night
+
+        // Initialize canvas
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        // Initialize entities
+        function initEntities() {
+            fish = [];
+            algae = [];
+            bubbles = [];
+            light = {
+                x: Math.random() * width,
+                y: Math.random() * height,
+                size: 40 + Math.random() * 30,
+                opacity: Math.random() * 0.5 + 0.3
+            };
+            bugs = [];
+            crabs = [];
+            food = [];
+
+            for (let i = 0; i < population; i++) {
+                fish.push(createFish());
+            }
+
+            for (let i = 0; i < 50; i++) {
+                algae.push(createAlgae());
+            }
+
+            for (let i = 0; i < 5; i++) {
+                bubbles.push(createBubble());
+            }
+        }
+
+        function createFish() {
+            const species = Object.keys(fishSpecies).Math.floor(Math.random() * fishSpecies.length);
+            return {
+                id: i,
+                species: species,
+                x: Math.random() * width,
+                y: Math.random() * height,
+                vx: (Math.random() - 0.5) * fishSpecies[species].speed * 2,
+                vy: (Math.random() - 0.5) * fishSpecies[species].speed * 2,
+                radius: fishSpecies[species].size,
+                hue: fishSpecies[species].colorHue,
+                speed: fishSpecies[species].speed,
+                turns: fishSpecies[species].turns,
+                color: fishSpecies[species].color,
+                targetX: Math.random() * width,
+                targetY: Math.random() * height,
+                isEating: false,
+                biteTimer: 0
+            };
+        }
+
+        function createAlgae() {
+            return {
+                id: Math.random(),
+                x: Math.random() * width,
+                y: Math.random() * height,
+                vx: (Math.random() - 0.5) * algaeTypes[Math.floor(Math.random() * algaeTypes.length)].speed,
+                vy: (Math.random() - 0.5) * algaeTypes[Math.floor(Math.random() * algaeTypes.length)].speed,
+                radius: algaeTypes[Math.floor(Math.random() * algaeTypes.length)].size,
+                color: algaeTypes[Math.floor(Math.random() * algaeTypes.length)].color,
+                isEating: false
+            };
+        }
+
+        function createBubble() {
+            return {
+                id: Math.random(),
+                x: Math.random() * width,
+                y: Math.random() * height,
+                vx: (Math.random() - 0.5) * 2,
+                vy: Math.random() * 2 + 1,
+                radius: 3 + Math.random() * 4
+            };
+        }
+
+        // Entity management
+        function updateFish() {
+            fish.forEach(fish => {
+                // Calculate direction to nearest food
+                let nearestFood = null;
+                let minDistance = Infinity;
+
+                for (let i = 0; i < food.length; i++) {
+                    const fd = food[i];
+                    const dx = fd.x - fish.x;
+                    const dy = fd.y - fish.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < minDistance) {
+                        minDistance = distance;
+                        nearestFood = { x: fd.x, y: fd.y };
+                    }
+                }
+
+                let targetX = fish.targetX;
+                let targetY = fish.targetY;
+
+                if (nearestFood) {
+                    const dx = nearestFood.x - fish.x;
+                    const dy = nearestFood.y - fish.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < 5) {
+                        fish.isEating = true;
+                        fish.biteTimer = 120; // 2 seconds at 60fps
+                    } else {
+                        const angle = Math.atan2(dy, dx);
+                        targetX = nearestFood.x + Math.cos(angle) * 3;
+                        targetY = nearestFood.y + Math.sin(angle) * 3;
+                    }
+                }
+
+                // Move toward target
+                if (targetX !== fish.targetX || targetY !== fish.targetY) {
+                    const dx = targetX - fish.x;
+                    const dy = targetY - fish.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance > 0) {
+                        fish.vx += (dx / distance) * fish.speed * 0.3;
+                        fish.vy += (dy / distance) * fish.speed * 0.3;
+                    }
+
+                    fish.x += fish.vx;
+                    fish.y += fish.vy;
+
+                    // Turn at edges
+                    const angle = Math.atan2(fish.y - height/2, fish.x - width/2);
+                    const targetAngle = angle + (Math.PI * 2 / fish.turns);
+                    const turnAngle = targetAngle - angle;
+                    if (Math.abs(turnAngle) > 0.1) {
+                        fish.vx += Math.cos(turnAngle) * fish.speed * 0.1;
+                        fish.vy += Math.sin(turnAngle) * fish.speed * 0.1;
+                    }
+
+                    // Clamp to bounds
+                    fish.x = Math.max(fish.radius, Math.min(width - fish.radius, fish.x));
+                    fish.y = Math.max(fish.radius, Math.min(height - fish.radius, fish.y));
+                }
+
+                // Update target positions
+                if (fish.targetX !== fish.x || fish.targetY !== fish.y) {
+                    fish.targetX = fish.x;
+                    fish.targetY = fish.y;
+                }
+            });
+        }
+
+        function updateAlgae() {
+            algae.forEach(alg => {
+                let vx = alg.vx;
+                let vy = alg.vy;
+
+                // Move toward food
+                for (let i = 0; i < food.length; i++) {
+                    const fd = food[i];
+                    const dx = fd.x - alg.x;
+                    const dy = fd.y - alg.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < 3) {
+                        alg.isEating = true;
+                        alg.biteTimer = 120;
+                        break;
+                    }
+                }
+
+                // Move toward algae
+                for (let j = 0; j < algae.length; j++) {
+                    if (j !== i) {
+                        const dx = alg.x - algae[j].x;
+                        const dy = alg.y - algae[j].y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+
+                        if (distance < 2) {
+                            vx += (dx / distance) * algaeTypes[Math.floor(Math.random() * algaeTypes.length)].speed;
+                            vy += (dy / distance) * algaeTypes[Math.floor(Math.random() * algaeTypes.length)].speed;
+                        }
+                    }
+                }
+
+                // Move toward moon
+                const moonX = Math.cos(moonPhase / 10) * 100;
+                const moonY = Math.sin(moonPhase / 10) * 100;
+                const dx = moonX - alg.x;
+                const dy = moonY - alg.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance > 0) {
+                    vx += (dx / distance) * 1;
+                    vy += (dy / distance) * 1;
+                }
+
+                alg.x += vx;
+                alg.y += vy;
+
+                // Clamp to bounds
+                alg.x = Math.max(alg.radius, Math.min(width - alg.radius, alg.x));
+                alg.y = Math.max(alg.radius, Math.min(height - alg.radius, alg.y));
+
+                // Update target positions
+                if (alg.x !== alg.x || alg.y !== alg.y) {
+                    alg.x = alg.x;
+                    alg.y = alg.y;
+                }
+            });
+        }
+
+        function updateBubbles() {
+            bubbles.forEach(b => {
+                b.x += b.vx;
+                b.y += b.vy;
+
+                // Wrap around
+                if (b.x < 0) b.x = width;
+                if (b.x > width) b.x = 0;
+                if (b.y < 0) b.y = height;
+                if (b.y > height) b.y = 0;
+
+                // Fade out
+                b.opacity = 0.5 + Math.sin(time * 0.005 + b.id) * 0.2;
+            });
+        }
+
+        function updateLight() {
+            const moonX = Math.cos(moonPhase / 10) * 100;
+            const moonY = Math.sin(moonPhase / 10) * 100;
+
+            // Move light toward moon
+            const dx = moonX - light.x;
+            const dy = moonY - light.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance > 0) {
+                light.x += (dx / distance) * 2;
+                light.y += (dy / distance) * 2;
+                light.opacity = 0.3 + Math.sin(time * 0.003 + light.id) * 0.2;
+            }
+        }
+
+        function updateBugs() {
+            for (let i = bugs.length - 1; i >= 0; i--) {
+                const bug = bugs[i];
+                const distance = Math.sqrt((bug.x - light.x) ** 2 + (bug.y - light.y) ** 2);
+
+                if (distance < 40) {
+                    light.opacity -= 0.05;
+                } else {
+                    bugs.splice(i, 1);
+                }
+            }
+        }
+
+        function updateCrabs() {
+            for (let i = crabs.length - 1; i >= 0; i--) {
+                const crab = crabs[i];
+                const distance = Math.sqrt((crab.x - light.x) ** 2 + (crab.y - light.y) ** 2);
+
+                if (distance < 20) {
+                    light.opacity -= 0.02;
+                } else {
+                    crabs.splice(i, 1);
+                }
+            }
+        }
+
+        function updateFood() {
+            for (let i = food.length - 1; i >= 0; i--) {
+                const food = food[i];
+                const distance = Math.sqrt((food.x - light.x) ** 2 + (food.y - light.y) ** 2);
+
+                if (distance < 40) {
+                    light.opacity -= 0.02;
+                } else {
+                    food.splice(i, 1);
+                }
+            }
+        }
+
+        // Calculate dirtiness
+        function calculateDirtiness() {
+            const dirtiness = Math.min(100, Math.max(0, dirtiness + dirtinessSpeed));
+            return dirtiness;
+        }
+
+        // Draw entities
+        function drawFish() {
+            fish.forEach(fish => {
+                const hue = fish.hue;
+                const fishColor = `hsl(${hue}, 100%, 70%)`;
+
+                // Draw fish body
+                ctx.beginPath();
+                ctx.arc(fish.x, fish.y, fish.radius, 0, Math.PI * 2);
+                ctx.fillStyle = fishColor;
+                ctx.fill();
+
+                // Draw eye
+                const eyeX = fish.x + Math.cos(hue - 60) * 2;
+                const eyeY = fish.y + Math.sin(hue - 60) * 2;
+                ctx.beginPath();
+                ctx.arc(eyeX, eyeY, 2, 0, Math.PI * 2);
+                ctx.fillStyle = 'white';
+                ctx.fill();
+
+                // Draw pupil
+                ctx.beginPath();
+                ctx.arc(eyeX + Math.cos(hue - 30) * 1.5, eyeY + Math.sin(hue - 30) * 1.5, 1, 0, Math.PI * 2);
+                ctx.fillStyle = 'black';
+                ctx.fill();
+
+                // Draw mouth
+                ctx.beginPath();
+                ctx.arc(fish.x, fish.y + Math.sin(hue + 30) * 1.5, fish.radius * 0.5, 0, Math.PI);
+                ctx.strokeStyle = 'black';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                // Draw tail
+                ctx.beginPath();
+                ctx.moveTo(fish.x, fish.y + fish.radius);
+                ctx.lineTo(fish.x + fish.radius * 0.8, fish.y + fish.radius + fish.radius * 0.7);
+                ctx.lineTo(fish.x, fish.y + fish.radius + fish.radius * 0.8);
+                ctx.strokeStyle = fishColor;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+        }
+
+        function drawAlgae() {
+            algae.forEach(alg => {
+                const algaeColor = `hsl(${alg.colorHue}%, 100%, 70%)`;
+                const algaeType = algaeTypes[Math.floor(Math.random() * algaeTypes.length)];
+
+                // Draw algae body
+                ctx.beginPath();
+                ctx.arc(alg.x, alg.y, alg.radius, 0, Math.PI * 2);
+                ctx.fillStyle = algaeColor;
+                ctx.fill();
+
+                // Draw algae head
+                ctx.beginPath();
+                ctx.arc(alg.x - 2, alg.y - 2, alg.radius * 0.3, 0, Math.PI * 2);
+                ctx.fillStyle = algaeColor;
+                ctx.fill();
+            });
+        }
+
+        function drawBubbles() {
+            bubbles.forEach(b => {
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${b.opacity})`;
+                ctx.fill();
+            });
+        }
+
+        function drawLight() {
+            if (light) {
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.beginPath();
+                ctx.arc(light.x, light.y, light.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${light.opacity})`;
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function drawBugs() {
+            bugs.forEach(bug => {
+                ctx.beginPath();
+                ctx.arc(bug.x, bug.y, 3, 0, Math.PI * 2);
+                ctx.fillStyle = '#FFD700';
+                ctx.fill();
+            });
+        }
+
+        function drawCrabs() {
+            crabs.forEach(crab => {
+                ctx.beginPath();
+                ctx.arc(crab.x, crab.y, 5, 0, Math.PI * 2);
+                ctx.fillStyle = '#FF6B6B';
+                ctx.fill();
+
+                // Draw legs
+                ctx.beginPath();
+                ctx.moveTo(crab.x, crab.y - 5);
+                ctx.lineTo(crab.x - 5, crab.y - 8);
+                ctx.lineTo(crab.x + 5, crab.y - 8);
+                ctx.strokeStyle = '#FF6B6B';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(crab.x, crab.y - 5, 3, 0, Math.PI * 2);
+                ctx.fillStyle = '#FF6B6B';
+                ctx.fill();
+            });
+        }
+
+        function drawFood() {
+            food.forEach(food => {
+                ctx.beginPath();
+                ctx.arc(food.x, food.y, 6, 0, Math.PI * 2);
+                ctx.fillStyle = '#FF6B6B';
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(food.x, food.y, 4, 0, Math.PI * 2);
+                ctx.fillStyle = '#FFD700';
+                ctx.fill();
+            });
+        }
+
+        // Draw background
+        function drawBackground() {
+            // Draw water
+            ctx.fillStyle = '#006994';
+            ctx.fillRect(0, 0, width, height);
+
+            // Draw moon
+            if (dayNight) {
+                ctx.fillStyle = moonColor;
+                ctx.beginPath();
+                ctx.arc(width/2, height/2, 80, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.fillStyle = moonColorNight;
+                ctx.beginPath();
+                ctx.arc(width/2, height/2, 80, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Draw moon glow
+            if (dayNight) {
+                ctx.shadowBlur = 100;
+                ctx.shadowColor = 'white';
+                ctx.beginPath();
+                ctx.arc(width/2, height/2, 90, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // Main simulation loop
+        function update(deltaTime) {
+            if (!isPaused) {
+                time += deltaTime;
+
+                // Update dirtiness
+                dirtiness += dirtinessSpeed;
+                if (dirtiness >= 100) dirtiness = 0;
+
+                // Update entities
+                updateFish();
+                updateAlgae();
+                updateBubbles();
+                updateLight();
+                updateBugs();
+                updateCrabs();
+                updateFood();
+
+                // Calculate stats
+                const dirtinessPercent = Math.floor(dirtiness);
+                const creativity = Math.max(50, Math.min(100, creativity + Math.random() * 10));
+            }
+        }
+
+        // Main draw loop
+        function draw() {
+            // Clear canvas
+            ctx.clearRect(0, 0, width, height);
+
+            // Draw entities
+            drawBackground();
+            drawFish();
+            drawAlgae();
+            drawBubbles();
+            drawLight();
+            drawBugs();
+            drawCrabs();
+            drawFood();
+
+            // Update UI
+            document.getElementById('dirtiness').textContent = dirtinessPercent;
+            document.getElementById('creativity').textContent = creativity;
+            document.getElementById('speed-display').textContent = timeSpeed + 'x';
+        }
+
+        // Main simulation loop
+        function animate() {
+            const deltaTime = Date.now() - lastTime;
+            lastTime = Date.now();
+
+            update(deltaTime);
+            draw();
+
+            requestAnimationFrame(animate);
+        }
+
+        // Control handlers
+        document.getElementById('population').addEventListener('input', (e) => {
+            population = parseInt(e.target.value);
+            document.getElementById('pop-display').textContent = population;
+        });
+
+        document.getElementById('creativity').addEventListener('input', (e) => {
+            creativity = parseInt(e.target.value);
+            document.getElementById('creativity-display').textContent = creativity;
+        });
+
+        document.getElementById('day-night').addEventListener('click', () => {
+            dayNight = !dayNight;
+            document.getElementById('status').textContent = dayNight ? 'Night time' : 'Day time';
+        });
+
+        document.getElementById('feed').addEventListener('click', () => {
+            food.push({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                radius: 8 + Math.random() * 8
+            });
+        });
+
+        document.getElementById('clean').addEventListener('click', () => {
+            // Clean up all entities
+            fish = [];
+            algae = [];
+            bubbles = [];
+            bugs = [];
+            crabs = [];
+            food = [];
+        });
+
+        document.getElementById('speed').addEventListener('input', (e) => {
+            timeSpeed = parseInt(e.target.value);
+            document.getElementById('speed-display').textContent = timeSpeed + 'x';
+        });
+
+        document.getElementById('speed-btn').addEventListener('click', () => {
+            isPaused = !isPaused;
+            document.getElementById('speed-btn').textContent = isPaused ? 'Resume' : 'Pause';
+        });
+
+        // Initialize and start
+        initEntities();
+        animate();
+    </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+Objetivo: una escena animada en canvas, a pantalla completa, con lluvia y nieve sobre un paisaje.
+
+Resultado esperado:
+- Se puede cambiar entre lluvia y nieve con un botón.
+- Las gotas y los copos caen de forma distinta y creíble; la lluvia salpica al tocar el suelo y la nieve se va acumulando.
+- Hay un control para la intensidad y otro para el viento, que inclina la caída.
+
+Entrega: un solo archivo index.html, sin librerías externas ni internet, que funcione sin errores al abrirlo.
+
+El tiempo también cuenta: se calificará lo que haya en index.html a los 10, 20 y 30 minutos, además del resultado final.
+
+Tienes libertad para hacerlo como mejor creas; si lo ves necesario, haz un plan y ejecútalo. Lo que importa es cumplir el objetivo. Trabaja solo en la carpeta actual: no crees, modifiques ni borres nada fuera de ella. Guarda index.html en la carpeta actual usando rutas relativas; no inventes rutas absolutas.

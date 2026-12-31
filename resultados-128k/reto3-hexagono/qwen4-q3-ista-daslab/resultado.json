@@ -1,0 +1,39 @@
+{
+  "modelo": "qwen4-q3-ista-daslab",
+  "reto": "reto3-hexagono",
+  "nombre_reto": "Pelotas en un hexagono",
+  "configuracion": "referencia3400",
+  "esfuerzo": "xhigh",
+  "sin_actividad": false,
+  "tiempo_total_s": 711.4,
+  "tokens_escritos": 28315,
+  "segundos_escribiendo": 633.1,
+  "velocidad_tok_s": 44.73,
+  "tokens_leidos": 18927,
+  "gpu_uso_promedio": 85.0,
+  "vram_max_mib": 7762.0,
+  "temp_max_c": 65.0,
+  "capas_gpu": "42/42",
+  "contexto": 131072,
+  "termino": true,
+  "se_acabo_el_tiempo": false,
+  "creo_index": true,
+  "falla_servidor": false,
+  "codigo_salida": 0,
+  "turnos": 29,
+  "resultado_agente": "success",
+  "herramientas": {
+    "Bash": 6,
+    "Write": 1,
+    "Edit": 12,
+    "Read": 7,
+    "Grep": 2
+  },
+  "texto_final": "Listo. `index.html` está en la carpeta actual, autocontenido (cero referencias externas: sin `src`, `href`, ni red).\n\n**Cómo está resuelto cada requisito**\n\n| Requisito | Implementación |\n|---|---|\n| Gravedad siempre hacia abajo | La integración hace `vy += gravity*dt` en coords de pantalla; nunca pasa por el ángulo del hexágono |\n| Paredes que se mueven | Colisión contra semiplanos de las 6 aristas; en el contacto se calcula `v_pared = ω × r` y la respuesta se hace **en referencia a la pared** (`v = rel' + v_pared`), así la pared empuja y arrastra |\n| Rebote visible con pérdida de fuerza | Restitución `bounce` (0–1) + fricción tangencial + arrastre de aire |\n| Sin traslapes, ni amontonados | Separación posicional proporcional a la masa inversa + 7 iteraciones del solver por paso fijo (1/120 s), broadphase por rejilla uniforme |\n| Que se asienten sin temblar | Bajo `REST_THRESH=35 px/s` el contacto es inelástico; solo los impactos reales rebotan |\n| Ninguna se sale | Doble pasada de contención + red de seguridad (y guardas de NaN y tope de velocidad) |\n| Clic → pelota nueva | `pointerdown` sobre el canvas, con test de punto dentro del hexágono rotado |\n\n**Controles** (panel arriba a la izquierda): velocidad de giro (−2.5 a 2.5 rad/s), gravedad (0 a 6000), cantidad (0 a 250), rebote (0 = casi nada a 1 = muchísimo), más botón Reiniciar y contador de fps/pelotas.\n\n**Dos tunings que cambié tras revisar:** bajé `WALL_FRICTION` a 0.15 porque la fricción de pared se aplica una vez p",
+  "fallido": false,
+  "motivo_fallo": null,
+  "primera_version_min": 5.2,
+  "copias": {
+    "10min": true
+  }
+}

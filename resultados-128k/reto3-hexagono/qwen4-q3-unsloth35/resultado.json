@@ -1,0 +1,38 @@
+{
+  "modelo": "qwen4-q3-unsloth35",
+  "reto": "reto3-hexagono",
+  "nombre_reto": "Pelotas en un hexagono",
+  "configuracion": "referencia",
+  "esfuerzo": "xhigh",
+  "sin_actividad": false,
+  "tiempo_total_s": 1093.1,
+  "tokens_escritos": 40451,
+  "segundos_escribiendo": 984.2,
+  "velocidad_tok_s": 41.1,
+  "tokens_leidos": 25349,
+  "gpu_uso_promedio": 85.9,
+  "vram_max_mib": 7908.0,
+  "temp_max_c": 64.0,
+  "capas_gpu": "42/42",
+  "contexto": 131072,
+  "termino": true,
+  "se_acabo_el_tiempo": false,
+  "creo_index": true,
+  "falla_servidor": false,
+  "codigo_salida": 0,
+  "turnos": 43,
+  "resultado_agente": "success",
+  "herramientas": {
+    "Bash": 11,
+    "Write": 2,
+    "Edit": 19,
+    "Read": 10
+  },
+  "texto_final": "Listo. `C:\\AI\\trabajo-agente\\c4c292c5\\index.html` — un solo archivo, 21,7 KB, sin librerías ni red.\n\n## Cómo está resuelto\n\n**Física** (5 subpasos por fotograma, 3 iteraciones de resolución):\n- Gravedad en coordenadas de pantalla (`vy += g·h`), así que **nunca gira con el hexágono**.\n- Colisión pelota–pared contra las 6 rectas infinitas del hexágono. La penetración es `r − distancia_con_signo`, así que una pared que barre hacia la pelota la empuja siempre hacia adentro: **no hay tunelización** ni forma de salirse.\n- Cada pared calcula su velocidad propia en el punto de contacto (`ω × r`) y la resolución de impulsos usa la velocidad **relativa** pelota–pared. De ahí sale que las paredes empujen y arrastren: fricción de Coulomb acotada por el impulso normal, más un arrastre viscoso suave hacia la velocidad tangencial de la pared.\n- Pelota–pelota con impulsos ponderados por masa (∝ r²) y separación posicional, así que al amontonarse se empujan y cambian velocidad mutuamente. Detección en rejilla uniforme.\n- Umbral de reposo (55 px/s) para que las pelotas se asienten en el fondo en vez de temblar, y tope de velocidad (4200 px/s) para que rebote máximo + giro rápido no exploten.\n\n**Controles**: giro −180…180 °/s, gravedad 0…3 g, pelotas 0…400, rebote 0…1,05. Clic dentro del hexágono suelta una pelota (y actualiza el contador). `H` oculta el panel, `R` reinicia.\n\n## Verificación — importante\n\n**No pude ejecutar el código**: correr `node` requiere aprobación en este entorno y se den",
+  "fallido": false,
+  "motivo_fallo": null,
+  "primera_version_min": 4.8,
+  "copias": {
+    "10min": true
+  }
+}

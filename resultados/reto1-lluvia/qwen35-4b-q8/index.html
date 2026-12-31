@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lluvia y Nieve Animada</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            background: linear-gradient(to bottom, #0d1b2a, #1b263b, #16213e);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        .controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            padding: 15px 25px;
+            border-radius: 50px;
+            display: flex;
+            gap: 30px;
+            align-items: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 100;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #e0e0e0;
+        }
+
+        .control-group label {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .control-group input[type="range"] {
+            width: 120px;
+            cursor: pointer;
+        }
+
+        .control-group button {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .control-group button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .control-group button.active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .value-display {
+            min-width: 30px;
+            text-align: center;
+            font-size: 12px;
+            color: #a0a0a0;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+
+    <div class="controls">
+        <div class="control-group">
+            <button id="toggleType" class="active">☀️ Lluvia</button>
+        </div>
+        <div class="control-group">
+            <label>Intensidad</label>
+            <input type="range" id="intensity" min="0" max="100" value="50">
+            <span class="value-display" id="intensityValue">50%</span>
+        </div>
+        <div class="control-group">
+            <label>Viento</label>
+            <input type="range" id="wind" min="-50" max="50" value="0">
+            <span class="value-display" id="windValue">0</span>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let particles = [];
+        let isRain = true;
+        let intensity = 50;
+        let wind = 0;
+
+        // Landscape
+        const landscape = [];
+        const numHills = 20;
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Generate landscape
+        function generateLandscape() {
+            landscape.length = 0;
+            let y = height * 0.8;
+            for (let x = 0; x <= width; x++) {
+                if (x > 0) {
+                    y += (Math.random() - 0.5) * 100;
+                    y = Math.max(height * 0.6, Math.min(height * 0.95, y));
+                }
+                landscape.push({ x, y });
+            }
+        }
+        generateLandscape();
+
+        // Particle class
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = Math.random() * width;
+                this.y = -20 - Math.random() * 100;
+                this.life = Math.random() * 100 + 50;
+                this.maxLife = this.life;
+
+                if (isRain) {
+                    // Rain: faster, straighter, splashes
+                    this.speed = (Math.random() * 5 + 5) * (intensity / 50);
+                    this.windEffect = (Math.random() - 0.5) * (wind / 3);
+                    this.size = Math.random() * 2 + 1;
+                    this.gravity = 0.15;
+                    this.splash = this.createSplash();
+                } else {
+                    // Snow: slower, curvy, accumulates
+                    this.speed = (Math.random() * 1 + 1) * (intensity / 50);
+                    this.windEffect = (Math.random() - 0.5) * (wind / 5);
+                    this.size = Math.random() * 3 + 1.5;
+                    this.gravity = 0.05;
+                    this.sway = Math.random() * Math.PI * 2;
+                    this.swaySpeed = Math.random() * 0.02 + 0.01;
+                    this.swayDir = Math.random() > 0.5 ? 1 : -1;
+                }
+            }
+
+            update() {
+                this.life--;
+                this.y += this.speed + this.gravity;
+                this.x += this.windEffect;
+
+                if (isRain) {
+                    // Rain sway
+                    this.x += Math.sin(this.y * 0.05 + this.life * 0.1) * 0.3;
+                } else {
+                    // Snow sway
+                    this.x += Math.sin(this.sway + this.y * 0.02) * 2;
+                    this.sway += this.swaySpeed * this.swayDir;
+                }
+            }
+
+            draw() {
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            createSplash() {
+                // Create splash effect for rain
+                const splash = [];
+                const count = Math.floor(Math.random() * 3 + 2);
+                for (let i = 0; i < count; i++) {
+                    splash.push({
+                        x: this.x,
+                        y: this.y,
+                        vx: (Math.random() - 0.5) * 3,
+                        vy: (Math.random() - 0.5) * 3,
+                        life: 30,
+                        size: Math.random() * 2 + 1
+                    });
+                }
+                return splash;
+            }
+
+            updateSplash() {
+                if (this.splash) {
+                    this.splash.forEach(s => {
+                        s.x += s.vx;
+                        s.y += s.vy;
+                        s.vy += 0.1; // gravity
+                        s.life--;
+                        s.size *= 0.95;
+
+                        ctx.fillStyle = '#fff';
+                        ctx.beginPath();
+                        ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                    this.splash = this.splash.filter(s => s.life > 0);
+                }
+            }
+        }
+
+        // Initialize particles
+        function initParticles() {
+            particles = [];
+            const count = 200 + Math.floor(intensity * 3);
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        // Draw snow accumulation
+        function drawAccumulation() {
+            if (!isRain) {
+                const groundY = landscape[landscape.length - 1].y;
+                const accumulation = particles.filter(p => p.life <= 0);
+
+                // Sort by position
+                accumulation.sort((a, b) => a.x - b.x);
+
+                // Draw accumulation layers
+                for (let i = 0; i < accumulation.length - 5; i += 3) {
+                    const p = accumulation[i];
+                    const layerHeight = 2 + (accumulation.length - i) / 20;
+
+                    // Draw semi-transparent layer
+                    const alpha = Math.min(1, (accumulation.length - i) / 50);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.3})`;
+
+                    // Draw rounded rectangle
+                    const radius = Math.min(groundY - p.y, 15);
+                    ctx.beginPath();
+                    ctx.roundRect(p.x - 20, groundY - layerHeight, 40, layerHeight, radius);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // Draw landscape
+        function drawLandscape() {
+            ctx.fillStyle = '#0a1628';
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+
+            for (let i = 0; i < landscape.length; i++) {
+                const point = landscape[i];
+                ctx.lineTo(point.x, point.y);
+            }
+
+            ctx.lineTo(width, height);
+            ctx.closePath();
+            ctx.fill();
+
+            // Add some grass detail
+            ctx.fillStyle = '#0d1b2a';
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+            for (let i = 0; i < landscape.length; i++) {
+                const point = landscape[i];
+                ctx.lineTo(point.x, height * 0.98);
+            }
+            ctx.lineTo(width, height);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // Draw moon/sun
+        function drawLightSource() {
+            const gradient = ctx.createLinearGradient(0, 0, width, 0);
+            gradient.addColorStop(0, '#1a1a2e');
+            gradient.addColorStop(0.5, isRain ? '#0f0f1a' : '#1a1a2e');
+            gradient.addColorStop(1, '#0a0a15');
+
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, width, height);
+
+            // Moon or crescent
+            ctx.fillStyle = '#f0f0f0';
+            ctx.beginPath();
+            ctx.arc(width * 0.3, height * 0.3, 60, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Moon glow
+            const glow = ctx.createRadialGradient(
+                width * 0.3, height * 0.3, 30,
+                width * 0.3, height * 0.3, 150
+            );
+            glow.addColorStop(0, 'rgba(255, 255, 255, 0.1)');
+            glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(width * 0.3, height * 0.3, 150, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Animation loop
+        function animate() {
+            // Clear with trail effect
+            ctx.fillStyle = 'rgba(13, 27, 42, 0.3)';
+            ctx.fillRect(0, 0, width, height);
+
+            drawLightSource();
+            drawLandscape();
+
+            // Update and draw particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.update();
+                p.draw();
+
+                if (p.life <= 0) {
+                    if (isRain) {
+                        // Rain splashes on ground
+                        const groundY = landscape[landscape.length - 1].y;
+                        p.updateSplash();
+                        // Draw splash at ground
+                        const splash = p.createSplash();
+                        splash.forEach(s => {
+                            s.x = p.x;
+                            s.y = groundY;
+                            s.vx = (Math.random() - 0.5) * 8;
+                            s.vy = (Math.random() - 0.5) * 8;
+                        });
+                    } else {
+                        // Snow accumulates
+                        drawAccumulation();
+                        particles.splice(i, 1);
+                    }
+                }
+            }
+
+            // Add new particles
+            if (particles.length < 200 + intensity * 3) {
+                particles.push(new Particle());
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // Control handlers
+        document.getElementById('toggleType').addEventListener('click', function() {
+            isRain = !isRain;
+            this.textContent = isRain ? '☀️ Lluvia' : '❄️ Nieve';
+            this.classList.toggle('active');
+            initParticles();
+        });
+
+        document.getElementById('intensity').addEventListener('input', function() {
+            intensity = parseInt(this.value);
+            document.getElementById('intensityValue').textContent = intensity + '%';
+            initParticles();
+        });
+
+        document.getElementById('wind').addEventListener('input', function() {
+            wind = parseInt(this.value);
+            document.getElementById('windValue').textContent = wind;
+        });
+
+        // Start animation
+        initParticles();
+        animate();
+    </script>
+</body>
+</html>

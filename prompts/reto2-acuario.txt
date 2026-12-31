@@ -1,0 +1,18 @@
+Objetivo: un acuario animado en canvas, a pantalla completa.
+
+Resultado esperado:
+- Al menos 4 especies de peces, con forma y color distintos.
+- Los peces mueven la cola, nadan en grupo con los de su especie, voltean hacia donde van y no se salen de la pantalla.
+- Hay algas que se mecen, burbujas que suben y rayos de luz.
+- Al hacer clic cae comida y los peces cercanos van a comerla.
+- Hay un control para la cantidad de peces y un botón para cambiar entre día y noche.
+- El tanque se va ensuciando poco a poco, a la vista. La velocidad a la que se ensucia cambia al azar.
+- Hay camarones que recorren el tanque y lo van limpiando. A veces alcanzan a limpiarlo todo y a veces no, según cuántos haya y qué tan rápido se ensucie.
+- Hay un control para la cantidad de camarones.
+- Hay un deslizador para acelerar el tiempo de la simulación, para ver más rápido cómo se ensucia y se limpia.
+
+Entrega: un solo archivo index.html, sin librerías externas ni internet, que funcione sin errores al abrirlo.
+
+El tiempo también cuenta: se calificará lo que haya en index.html a los 10, 20 y 30 minutos, además del resultado final.
+
+Tienes libertad para hacerlo como mejor creas; si lo ves necesario, haz un plan y ejecútalo. Lo que importa es cumplir el objetivo. Trabaja solo en la carpeta actual: no crees, modifiques ni borres nada fuera de ella. Guarda index.html en la carpeta actual usando rutas relativas; no inventes rutas absolutas.

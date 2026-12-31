@@ -1,0 +1,41 @@
+{
+  "modelo": "qwen4-q4-unsloth",
+  "reto": "reto1-lluvia",
+  "nombre_reto": "Lluvia y nieve",
+  "configuracion": "manual3800-sin-mtp",
+  "esfuerzo": "xhigh",
+  "sin_actividad": false,
+  "tiempo_total_s": 3616.4,
+  "tokens_escritos": 77719,
+  "segundos_escribiendo": 3002.1,
+  "velocidad_tok_s": 25.89,
+  "tokens_leidos": 121256,
+  "gpu_uso_promedio": 86.6,
+  "vram_max_mib": 7772.0,
+  "temp_max_c": 65.0,
+  "capas_gpu": "42/42",
+  "contexto": 65536,
+  "termino": true,
+  "se_acabo_el_tiempo": false,
+  "creo_index": true,
+  "falla_servidor": false,
+  "codigo_salida": 0,
+  "turnos": 40,
+  "resultado_agente": "success",
+  "herramientas": {
+    "Bash": 10,
+    "Write": 2,
+    "Read": 16,
+    "Edit": 2,
+    "Grep": 3
+  },
+  "texto_final": "El archivo está terminado y verificado.\n\n**`C:\\AI\\trabajo-agente\\7225a213\\index.html`** — 33 561 bytes, 1006 líneas, único archivo de la carpeta. Sin dependencias externas: todo CSS y JS van en línea, no hay fuentes remotas ni peticiones de red.\n\n**Criterios de aceptación:**\n\n| Requisito | Implementación |\n|---|---|\n| Botón lluvia/nieve | Control segmentado `#btnRain` / `#btnSnow` con `aria-pressed`; cada sistema tiene su propio pool y un `fade` para el cruce, así los copos y gotas del modo saliente se desvanecen en vez de desaparecer |\n| Caída distinta y creíble | Lluvia: líneas finas de 3 bandas de alfa/ancho, longitud proporcional a la velocidad, deriva horizontal suavizada. Nieve: copos redondos con velocidad terminal, inercia, vaivén sinusoidal y halo difuso en la banda cercana |\n| Salpicaduras de lluvia | Anillo elíptico que crece hasta ~20 px + corona de 3–5 gotitas con balística parabólica y semilla determinista, pool de 260 con reemplazo del más antiguo |\n| Acumulación de nieve | Dos mapas de alturas (`Float32Array`, 4 px/bin) sobre las dos siluetas reales del terreno, kernel de depósito desplazado según el viento, relajación Laplaciana, limitación de ángulo de reposo y deshielo exponencial si vuelve la lluvia |\n| Control de intensidad | Slider 0–100 → de 70 a 1500 partículas |\n| Control de viento | Slider −100..100 → suavizado más un factor de ráfaga multi-senoidal; inclina la lluvia (hasta 330 px/s) y la nieve (90–230 px/s según profundidad), y también curva los pi",
+  "fallido": false,
+  "motivo_fallo": null,
+  "primera_version_min": 15.0,
+  "copias": {
+    "10min": false,
+    "20min": true,
+    "30min": true
+  }
+}

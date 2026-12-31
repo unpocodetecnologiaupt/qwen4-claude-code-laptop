@@ -1,0 +1,41 @@
+{
+  "modelo": "qwen4-q4-unsloth",
+  "reto": "reto2-acuario",
+  "nombre_reto": "Acuario vivo",
+  "configuracion": "manual3800-sin-mtp",
+  "esfuerzo": "xhigh",
+  "sin_actividad": false,
+  "tiempo_total_s": 4769.6,
+  "tokens_escritos": 84154,
+  "segundos_escribiendo": 3387.9,
+  "velocidad_tok_s": 24.84,
+  "tokens_leidos": 122027,
+  "gpu_uso_promedio": 89.5,
+  "vram_max_mib": 7738.0,
+  "temp_max_c": 68.0,
+  "capas_gpu": "42/42",
+  "contexto": 131072,
+  "termino": true,
+  "se_acabo_el_tiempo": false,
+  "creo_index": true,
+  "falla_servidor": false,
+  "codigo_salida": 0,
+  "turnos": 58,
+  "resultado_agente": "success",
+  "herramientas": {
+    "Bash": 18,
+    "Write": 2,
+    "Edit": 19,
+    "Grep": 5,
+    "Read": 12
+  },
+  "texto_final": "Listo. La carpeta de trabajo queda con un único archivo: `C:\\AI\\trabajo-agente\\33421562\\index.html` (2 076 líneas, ~70 KB). Borré la carpeta `_smoke/` que había creado para probar.\n\n## Qué contiene\n\n**Peces (5 especies, más de las 4 pedidas)** — Tetra neón, Guppy, Escalar, Cometa y Molly ámbar, cada una con cuerpo, aletas y colores dibujados proceduralmente (sin imágenes). Nadan en banco **solo con los de su especie** (separación + alineación + cohesión con rejilla espacial), mueven la cola con onda corporal, giran suavemente hacia donde van (interpolación de `face` + cabeceo) y nunca salen del tanque: hay empuje suave cerca de los bordes y además un clamp duro de seguridad.\n\n**Ambiente** — algas de 4 tipos que se mecen, burbujas que suben, rayos de luz con `lighter`, cáusticas sobre la grava, rocas, troncos, aerador, vegetación en primer plano y superficie ondulante.\n\n**Comida** — clic (o arrastre) tira pellets; los peces de alrededor la detectan a 420 px y van a por ella, acelerando hasta ×1.55. Lo que no comen se deshace y ensucia el fondo.\n\n**Suciedad** — modelo de partículas discretas (vidrio, fondo, agua) con turbidez general. La tasa se re-apunta al azar cada 5–13 s a entre 0.35 y 7.5 partículas/s, con un 18 % de probabilidad de pico repentino. Los peces también ensucian un poco.\n\n**Camarones** — 4 variantes de color, recorren el fondo, buscan la mugre más cercana (prefiriendo suelo y vidrio), se pegan a ella y la comen; cada 5–9 bocados descansan un rato. Con pocos ca",
+  "fallido": false,
+  "motivo_fallo": null,
+  "primera_version_min": 15.9,
+  "copias": {
+    "10min": false,
+    "20min": true,
+    "30min": true
+  }
+}

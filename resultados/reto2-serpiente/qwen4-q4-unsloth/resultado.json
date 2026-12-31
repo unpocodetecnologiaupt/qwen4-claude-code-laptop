@@ -1,0 +1,40 @@
+{
+  "modelo": "qwen4-q4-unsloth",
+  "reto": "reto2-serpiente",
+  "nombre_reto": "Serpiente",
+  "configuracion": "manual3800-sin-mtp",
+  "esfuerzo": "xhigh",
+  "sin_actividad": false,
+  "tiempo_total_s": 1402.6,
+  "tokens_escritos": 32145,
+  "segundos_escribiendo": 1176.5,
+  "velocidad_tok_s": 27.32,
+  "tokens_leidos": 35311,
+  "gpu_uso_promedio": 86.4,
+  "vram_max_mib": 7687.0,
+  "temp_max_c": 64.0,
+  "capas_gpu": "42/42",
+  "contexto": 65536,
+  "termino": true,
+  "se_acabo_el_tiempo": false,
+  "creo_index": true,
+  "falla_servidor": false,
+  "codigo_salida": 0,
+  "turnos": 26,
+  "resultado_agente": "success",
+  "herramientas": {
+    "Bash": 10,
+    "Write": 2,
+    "Edit": 3,
+    "Read": 4,
+    "Grep": 4
+  },
+  "texto_final": "Listo. La carpeta contiene exactamente un archivo: `index.html` (22 KB).\n\n## Qué hay en `index.html`\n\nUn único archivo autocontenido — CSS y JS en línea, **cero dependencias, cero peticiones de red** (verificado: no hay ni `http`, ni `<script src>`, ni `<link>`, ni `fetch`). Se abre con doble clic desde `file://`.\n\n**Requisitos cubiertos:**\n\n| Requisito | Implementación |\n|---|---|\n| Control con flechas | Flechas + WASD, con `preventDefault` (la página no hace scroll) |\n| Crece al comer | `snake.unshift()` sin hacer `pop()` cuando la cabeza cae sobre la comida |\n| No puede darse la vuelta | Cola de direcciones (`pushDir`) que compara contra la *última dirección encolada*, no contra la actual — esto es lo que evita el giro de 180° dentro de un mismo tick |\n| Termina al chocar | Pared (`nx<0 \\|\\| nx>=cols`) y cuerpo propio. Al no estar comiendo se excluye la celda de la cola del escaneo, para no dar falsa colisión al seguirse a sí misma |\n| Se puede reiniciar | Botón **Reiniciar** (siempre visible), **Jugar otra vez** (en el game over), teclas `Enter` / `R` / `Espacio` |\n| Puntuación y mejor | `#score` y `#best` en la barra superior; el récord se guarda en `localStorage` envuelto en `try/catch` (algunos navegadores lo bloquean bajo `file://`) |\n| Botón de pausa | `#btnPause`, alterna Pausa/Reanudar; `Esc` pausa y se pausa solo al cambiar de pestaña |\n| Control de velocidad | Slider 1–10 → 4 a 22 celdas/segundo, aplicado **al instante** sin reiniciar la partida |\n\n**Extras:** es",
+  "fallido": false,
+  "motivo_fallo": null,
+  "primera_version_min": 5.8,
+  "copias": {
+    "10min": true,
+    "20min": true
+  }
+}

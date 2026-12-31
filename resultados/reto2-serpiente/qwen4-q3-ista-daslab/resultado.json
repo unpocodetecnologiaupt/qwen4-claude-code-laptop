@@ -1,0 +1,39 @@
+{
+  "modelo": "qwen4-q3-ista-daslab",
+  "reto": "reto2-serpiente",
+  "nombre_reto": "Serpiente",
+  "configuracion": "referencia3400",
+  "esfuerzo": "xhigh",
+  "sin_actividad": false,
+  "tiempo_total_s": 711.4,
+  "tokens_escritos": 34075,
+  "segundos_escribiendo": 596.6,
+  "velocidad_tok_s": 57.12,
+  "tokens_leidos": 38228,
+  "gpu_uso_promedio": 80.8,
+  "vram_max_mib": 7476.0,
+  "temp_max_c": 67.0,
+  "capas_gpu": "42/42",
+  "contexto": 65536,
+  "termino": true,
+  "se_acabo_el_tiempo": false,
+  "creo_index": true,
+  "falla_servidor": false,
+  "codigo_salida": 0,
+  "turnos": 27,
+  "resultado_agente": "success",
+  "herramientas": {
+    "Bash": 6,
+    "Write": 2,
+    "Read": 6,
+    "Edit": 8,
+    "Grep": 3
+  },
+  "texto_final": "Listo. La carpeta contiene un único archivo: `index.html` (~20 KB, sin dependencias).\n\n## Qué incluye\n\n| Requisito | Implementación |\n|---|---|\n| Serpiente en canvas, a pantalla completa | Canvas 2D escalado con `devicePixelRatio`; el tablero (32×24 celdas) se redimensiona al espacio disponible conservando la proporción, y se recalcula en `resize`. |\n| Control con flechas | Flechas + WASD. Búfer de 2 giros para que las pulsaciones rápidas no se pierdan. |\n| No puede darse la vuelta sobre sí misma | El giro inverso se rechaza comparando contra la **última dirección encolada**, no contra la dirección actual (así se permiten dobles giros rápidos). |\n| Crece al comer | Al coincidir la cabeza con la manzana: +1 punto, la cola no se descarta y se coloca nueva comida. La celda de la cola está exenta de colisión salvo cuando se va a crecer. |\n| Termina al chocar con pared o cuerpo | `gameOver('wall')` / `gameOver('self')`, con overlay y botón «Jugar otra vez». También hay condición de victoria si el tablero se llena. |\n| Se puede volver a empezar | Botón Reiniciar, tecla `R`, Espacio/Enter, o cualquier flecha tras el game over. |\n| Puntuación y mejor puntuación | Paneles `Puntos` y `Récord`; el récord se guarda en `localStorage` (envuelto en `try/catch`, así funciona también desde `file://` restringido). Se marca «★ Nuevo récord ★» al superarlo. |\n| Botón de pausa | Botón Pausa/Continuar, tecla `Espacio` o `P`, y auto-pausa al perder el foco de la ventana. |\n| Control de velocidad | ",
+  "fallido": false,
+  "motivo_fallo": null,
+  "primera_version_min": 2.0,
+  "copias": {
+    "10min": true
+  }
+}

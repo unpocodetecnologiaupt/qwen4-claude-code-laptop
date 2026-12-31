@@ -1,0 +1,41 @@
+{
+  "modelo": "qwen4-q3-ista-daslab",
+  "reto": "reto2-acuario",
+  "nombre_reto": "Acuario vivo",
+  "configuracion": "referencia3400",
+  "esfuerzo": "xhigh",
+  "sin_actividad": false,
+  "tiempo_total_s": 2765.6,
+  "tokens_escritos": 93740,
+  "segundos_escribiendo": 2293.8,
+  "velocidad_tok_s": 40.87,
+  "tokens_leidos": 138337,
+  "gpu_uso_promedio": 87.4,
+  "vram_max_mib": 7762.0,
+  "temp_max_c": 65.0,
+  "capas_gpu": "42/42",
+  "contexto": 131072,
+  "termino": true,
+  "se_acabo_el_tiempo": false,
+  "creo_index": true,
+  "falla_servidor": false,
+  "codigo_salida": 0,
+  "turnos": 106,
+  "resultado_agente": "success",
+  "herramientas": {
+    "Bash": 17,
+    "Write": 2,
+    "Read": 35,
+    "Edit": 36,
+    "Grep": 14
+  },
+  "texto_final": "Listo. `index.html` (1649 líneas, 58 KB) es el único archivo de la carpeta.\n\n## Última pasada de revisión\n\nEncontré y corregí un defecto visual real: **las aletas dorsal y anal no se veían**. `drawFin` consumía mal el array de puntos (usaba el segundo punto de control como destino y descartaba el extremo), y además los puntos quedaban dentro de la silueta del cuerpo, que se dibuja encima y los tapaba por completo. Ahora:\n\n- `drawFin` recibe `[x0,y0, cx1,cy1, x1,y1, cx2,cy2, x2,y2]` y traza dos curvas cuadráticas correctas.\n- Las aletas se apoyan dentro del cuerpo y sobresalen ~0,5·h por encima/debajo de la silueta (el escalar con aletas muy altas, el dorado con aletas grandes).\n- Los filamentos ventrales del escalar bajan a `1.55·h` en vez de `1.9·h`, para que no superen la dorsal.\n\nOtros ajustes de esta pasada:\n\n- **Camarones**: mientras picotean se quedan fijos (la velocidad decae y no re-eligen objetivo), en vez de deriva hacia otro resto mientras \"comen\".\n- **Balance limpieza/suciedad**: velocidad de persecución 54→78 px/s, tiempo de picoteo 0,22→0,16 s. Con 4 camarones (valores por defecto) la capacidad queda ≈ paritada al ritmo medio de suciedad (~2,5/s), así que el tanque sube y baja de forma visible; con 8–24 camarones gana claramente y llega a limpio; con 0–2 se ensucia hasta el tope. La etiqueta \"Limpiando\" del panel ahora refleja esa cuenta (≈0,6 de suciedad limpiada por camarón y segundo).\n- **Plantas**: el matiz por hoja (`bl.hue`) estaba sin usar; ahora varía el",
+  "fallido": false,
+  "motivo_fallo": null,
+  "primera_version_min": 14.4,
+  "copias": {
+    "10min": false,
+    "20min": true,
+    "30min": true
+  }
+}

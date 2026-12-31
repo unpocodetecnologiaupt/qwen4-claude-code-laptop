@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hexagon Ball Animation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            overflow: hidden;
+            background: #0a0a0a;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        canvas {
+            display: block;
+        }
+        .controls {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #333;
+        }
+        .controls h2 {
+            margin-bottom: 10px;
+            color: #00d9ff;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .control-group {
+            margin-bottom: 10px;
+        }
+        .control-group label {
+            display: block;
+            margin-bottom: 3px;
+        }
+        .control-group input[type="range"] {
+            width: 100%;
+        }
+        .controls h3 {
+            margin: 10px 0 5px;
+            color: #ff6b6b;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .btn {
+            background: #00d9ff;
+            color: #000;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .btn:hover {
+            background: #00a8cc;
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: #fff;
+        }
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        .btn-danger {
+            background: #ff6b6b;
+            color: #fff;
+        }
+        .btn-danger:hover {
+            background: #ee5a5a;
+        }
+        .hint {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <div class="controls">
+        <h2>Controls</h2>
+        
+        <h3>Hexagon Rotation</h3>
+        <div class="control-group">
+            <label>Rotation Speed: <span id="speedValue">1</span></label>
+            <input type="range" id="rotationSpeed" min="-5" max="5" value="1" step="0.1">
+        </div>
+        
+        <h3>Ball Count</h3>
+        <div class="control-group">
+            <label>Number of Balls: <span id="ballCountValue">20</span></label>
+            <input type="range" id="ballCount" min="5" max="100" value="20" step="5">
+        </div>
+        
+        <h3>Bounce Strength</h3>
+        <div class="control-group">
+            <label>Bounce Strength: <span id="bounceValue">0.5</span></label>
+            <input type="range" id="bounceStrength" min="0" max="1" step="0.1" value="0.5">
+        </div>
+        
+        <h3>Gravity</h3>
+        <div class="control-group">
+            <label>Gravity: <span id="gravityValue">0.5</span></label>
+            <input type="range" id="gravity" min="0" max="2" step="0.1" value="0.5">
+        </div>
+        
+        <h3>Wall Bounce</h3>
+        <div class="control-group">
+            <label>Wall Bounce: <span id="wallBounceValue">0.3</span></label>
+            <input type="range" id="wallBounce" min="0" max="1" step="0.1" value="0.3">
+        </div>
+        
+        <h3>Ball Color</h3>
+        <div class="control-group">
+            <label>Color: <span id="colorValue">Red</span></label>
+            <select id="ballColor">
+                <option value="#ff4444">Red</option>
+                <option value="#ff8800">Orange</option>
+                <option value="#ffcc00">Yellow</option>
+                <option value="#44ff44">Green</option>
+                <option value="#4488ff">Blue</option>
+                <option value="#8844ff">Purple</option>
+                <option value="#4444ff">Indigo</option>
+                <option value="#00ff88">Cyan</option>
+                <option value="#8888ff">Light Blue</option>
+                <option value="#aa00ff">Magenta</option>
+                <option value="#ff00ff">Pink</option>
+                <option value="#ffffff">White</option>
+                <option value="#000000">Black</option>
+            </select>
+        </div>
+        
+        <h3>Spawn Ball</h3>
+        <button class="btn" id="spawnBtn">Spawn Ball</button>
+        <button class="btn btn-secondary" id="clearBtn">Clear All</button>
+    </div>
+    <div class="hint">Click anywhere to spawn a ball</div>
+
+    <script>
+        // Canvas setup
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height;
+        
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+        
+        // Ball class
+        class Ball {
+            constructor(x, y, radius, color, velocityX, velocityY) {
+                this.x = x;
+                this.y = y;
+                this.radius = radius;
+                this.color = color;
+                this.velocityX = velocityX;
+                this.velocityY = velocityY;
+                this.mass = radius * radius;
+            }
+            
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.closePath();
+            }
+            
+            update() {
+                // Apply gravity
+                this.velocityY += this.gravity;
+                
+                // Update position
+                this.x += this.velocityX;
+                this.y += this.velocityY;
+                
+                // Wall collision detection
+                this.checkWallCollision();
+            }
+            
+            checkWallCollision() {
+                const centerX = width / 2;
+                const centerY = height / 2;
+                const hexRadius = Math.max(width, height) / 2;
+                
+                // Calculate wall angle
+                const angle = Math.atan2(this.y - centerY, this.x - centerX);
+                
+                // Calculate wall normal (pointing inward to hexagon)
+                const wallNormalX = Math.cos(angle - Math.PI / 6);
+                const wallNormalY = Math.sin(angle - Math.PI / 6);
+                
+                // Check collision with all walls
+                for (let i = 0; i < 6; i++) {
+                    const wallAngle = angle - Math.PI / 6 + (i * Math.PI) / 3;
+                    const wallNormalX = Math.cos(wallAngle);
+                    const wallNormalY = Math.sin(wallAngle);
+                    
+                    // Distance from wall (point to line)
+                    const distance = this.velocityX * wallNormalX + this.velocityY * wallNormalY;
+                    
+                    // If distance is negative, we're moving into the wall
+                    if (distance < 0) {
+                        // Calculate overlap
+                        const overlap = -distance;
+                        const bounceStrength = this.bounceStrength * this.wallBounce;
+                        
+                        // Reflect velocity
+                        const reflection = wallNormalX * this.velocityX + wallNormalY * this.velocityY;
+                        this.velocityX = this.velocityX - reflection * bounceStrength;
+                        this.velocityY = this.velocityY - reflection * bounceStrength;
+                        
+                        // Push ball back to keep it inside
+                        const pushDistance = this.radius + 5;
+                        this.x = centerX + wallNormalX * (distance + pushDistance);
+                        this.y = centerY + wallNormalY * (distance + pushDistance);
+                        
+                        // Add some friction on bounce
+                        this.velocityX *= 0.95;
+                        this.velocityY *= 0.95;
+                        
+                        // Stop very slow balls
+                        if (Math.abs(this.velocityX) < 0.1 && Math.abs(this.velocityY) < 0.1) {
+                            this.velocityX = 0;
+                            this.velocityY = 0;
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Ball array
+        let balls = [];
+        
+        // Initialize balls
+        function initBalls(count) {
+            balls = [];
+            for (let i = 0; i < count; i++) {
+                const radius = Math.random() * 15 + 8;
+                const color = ballColors[i % ballColors.length];
+                const angle = Math.random() * Math.PI * 2;
+                const velocity = Math.random() * 5 + 2;
+                balls.push(new Ball(
+                    Math.random() * width,
+                    Math.random() * height,
+                    radius,
+                    color,
+                    Math.cos(angle) * velocity,
+                    Math.sin(angle) * velocity
+                ));
+            }
+        }
+        
+        // Ball colors
+        const ballColors = [
+            '#ff4444', '#ff8800', '#ffcc00', '#44ff44', 
+            '#4488ff', '#8844ff', '#4444ff', '#00ff88', 
+            '#8888ff', '#aa00ff', '#ff00ff', '#ffffff', '#000000'
+        ];
+        
+        // Controls
+        const controls = {
+            rotationSpeed: document.getElementById('rotationSpeed'),
+            ballCount: document.getElementById('ballCount'),
+            bounceStrength: document.getElementById('bounceStrength'),
+            gravity: document.getElementById('gravity'),
+            wallBounce: document.getElementById('wallBounce'),
+            ballColor: document.getElementById('ballColor'),
+            spawnBtn: document.getElementById('spawnBtn'),
+            clearBtn: document.getElementById('clearBtn'),
+            speedValue: document.getElementById('speedValue'),
+            ballCountValue: document.getElementById('ballCountValue'),
+            bounceValue: document.getElementById('bounceValue'),
+            gravityValue: document.getElementById('gravityValue'),
+            wallBounceValue: document.getElementById('wallBounceValue'),
+            colorValue: document.getElementById('colorValue')
+        };
+        
+        function updateControls() {
+            controls.rotationSpeed.value = controls.speedValue.textContent;
+            controls.ballCount.value = controls.ballCountValue.textContent;
+            controls.bounceStrength.value = controls.bounceValue.textContent;
+            controls.gravity.value = controls.gravityValue.textContent;
+            controls.wallBounce.value = controls.wallBounceValue.textContent;
+            controls.ballColor.value = controls.colorValue.textContent;
+        }
+        
+        controls.rotationSpeed.addEventListener('input', updateControls);
+        controls.ballCount.addEventListener('input', updateControls);
+        controls.bounceStrength.addEventListener('input', updateControls);
+        controls.gravity.addEventListener('input', updateControls);
+        controls.wallBounce.addEventListener('input', updateControls);
+        controls.ballColor.addEventListener('change', updateControls);
+        controls.spawnBtn.addEventListener('click', spawnBall);
+        controls.clearBtn.addEventListener('click', clearBalls);
+        
+        function spawnBall() {
+            const radius = Math.random() * 15 + 8;
+            const color = ballColors[Math.floor(Math.random() * ballColors.length)];
+            const angle = Math.random() * Math.PI * 2;
+            const velocity = Math.random() * 5 + 2;
+            
+            balls.push(new Ball(
+                Math.random() * width,
+                Math.random() * height,
+                radius,
+                color,
+                Math.cos(angle) * velocity,
+                Math.sin(angle) * velocity
+            ));
+        }
+        
+        function clearBalls() {
+            balls = [];
+        }
+        
+        // Animation loop
+        function animate() {
+            // Clear canvas
+            ctx.fillStyle = '#0a0a0a';
+            ctx.fillRect(0, 0, width, height);
+            
+            // Calculate hexagon rotation
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const hexRadius = Math.max(width, height) / 2;
+            const rotationSpeed = parseFloat(controls.rotationSpeed.value);
+            
+            // Draw hexagon walls
+            const wallAngle = rotationSpeed * Math.PI / 180;
+            for (let i = 0; i < 6; i++) {
+                const angle = i * Math.PI / 3 + wallAngle;
+                const wallX = centerX + hexRadius * Math.cos(angle);
+                const wallY = centerY + hexRadius * Math.sin(angle);
+                
+                ctx.beginPath();
+                ctx.moveTo(wallX, wallY);
+                ctx.lineTo(centerX + hexRadius * Math.cos(angle - Math.PI / 3), centerY + hexRadius * Math.sin(angle - Math.PI / 3));
+                ctx.lineTo(centerX + hexRadius * Math.cos(angle + Math.PI / 3), centerY + hexRadius * Math.sin(angle + Math.PI / 3));
+                ctx.closePath();
+                
+                // Draw wall with gradient
+                const gradient = ctx.createLinearGradient(wallX, wallY, centerX, centerY);
+                gradient.addColorStop(0, 'rgba(0, 217, 255, 0.1)');
+                gradient.addColorStop(0.5, 'rgba(0, 217, 255, 0.05)');
+                gradient.addColorStop(1, 'rgba(0, 217, 255, 0.1)');
+                
+                ctx.fillStyle = gradient;
+                ctx.fill();
+                
+                // Add glow effect
+                ctx.shadowColor = '#00d9ff';
+                ctx.shadowBlur = 20;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+            
+            // Update and draw balls
+            balls.forEach(ball => {
+                ball.update();
+                ball.draw();
+            });
+            
+            requestAnimationFrame(animate);
+        }
+        
+        // Start animation
+        animate();
+        
+        // Initial setup
+        initBalls(20);
+        updateControls();
+    </script>
+</body>
+</html>

@@ -1,0 +1,252 @@
+{
+  "reto1-lluvia/A": {
+    "modelo": "qwen35-2b",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto1-lluvia\\qwen35-2b",
+    "contexto": 65536
+  },
+  "reto1-lluvia/B": {
+    "modelo": "qwen4-q4-unsloth",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto1-lluvia\\qwen4-q4-unsloth",
+    "contexto": 65536
+  },
+  "reto1-lluvia/C": {
+    "modelo": "qwen35-4b",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto1-lluvia\\qwen35-4b",
+    "contexto": 65536
+  },
+  "reto1-lluvia/D": {
+    "modelo": "qwen35-4b-q8",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto1-lluvia\\qwen35-4b-q8",
+    "contexto": 65536
+  },
+  "reto1-lluvia/E": {
+    "modelo": "qwen35-9b-q8",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto1-lluvia\\qwen35-9b-q8",
+    "contexto": 65536
+  },
+  "reto1-lluvia/F": {
+    "modelo": "gemma4",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto1-lluvia\\gemma4",
+    "contexto": 65536
+  },
+  "reto1-lluvia/G": {
+    "modelo": "haiku55",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto1-lluvia\\haiku55",
+    "contexto": 65536
+  },
+  "reto1-lluvia/H": {
+    "modelo": "qwen36",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto1-lluvia\\qwen36",
+    "contexto": 65536
+  },
+  "reto1-lluvia/I": {
+    "modelo": "qwen4-q3-unsloth35",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto1-lluvia\\qwen4-q3-unsloth35",
+    "contexto": 65536
+  },
+  "reto1-lluvia/J": {
+    "modelo": "qwen4-q3-ista-daslab",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto1-lluvia\\qwen4-q3-ista-daslab",
+    "contexto": 65536
+  },
+  "reto2-serpiente/A": {
+    "modelo": "qwen35-2b",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto2-serpiente\\qwen35-2b",
+    "contexto": 65536
+  },
+  "reto2-serpiente/B": {
+    "modelo": "qwen4-q3-ista-daslab",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto2-serpiente\\qwen4-q3-ista-daslab",
+    "contexto": 65536
+  },
+  "reto2-serpiente/C": {
+    "modelo": "qwen35-4b-q8",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto2-serpiente\\qwen35-4b-q8",
+    "contexto": 65536
+  },
+  "reto2-serpiente/D": {
+    "modelo": "qwen4-q4-unsloth",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto2-serpiente\\qwen4-q4-unsloth",
+    "contexto": 65536
+  },
+  "reto2-serpiente/E": {
+    "modelo": "qwen35-9b-q8",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto2-serpiente\\qwen35-9b-q8",
+    "contexto": 65536
+  },
+  "reto2-serpiente/F": {
+    "modelo": "qwen4-q3-unsloth35",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto2-serpiente\\qwen4-q3-unsloth35",
+    "contexto": 65536
+  },
+  "reto2-serpiente/G": {
+    "modelo": "haiku55",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto2-serpiente\\haiku55",
+    "contexto": 65536
+  },
+  "reto2-serpiente/H": {
+    "modelo": "gemma4",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto2-serpiente\\gemma4",
+    "contexto": 65536
+  },
+  "reto2-serpiente/I": {
+    "modelo": "qwen36",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto2-serpiente\\qwen36",
+    "contexto": 65536
+  },
+  "reto2-serpiente/J": {
+    "modelo": "qwen35-4b",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados\\reto2-serpiente\\qwen35-4b",
+    "contexto": 65536
+  },
+  "reto1-fuegos/A": {
+    "modelo": "qwen35-9b-q8",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto1-fuegos\\qwen35-9b-q8",
+    "contexto": 131072
+  },
+  "reto1-fuegos/B": {
+    "modelo": "qwen36",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto1-fuegos\\qwen36",
+    "contexto": 131072
+  },
+  "reto1-fuegos/C": {
+    "modelo": "qwen4-q4-unsloth",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto1-fuegos\\qwen4-q4-unsloth",
+    "contexto": 131072
+  },
+  "reto1-fuegos/D": {
+    "modelo": "qwen35-2b",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto1-fuegos\\qwen35-2b",
+    "contexto": 131072
+  },
+  "reto1-fuegos/E": {
+    "modelo": "qwen35-4b-q8",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto1-fuegos\\qwen35-4b-q8",
+    "contexto": 131072
+  },
+  "reto1-fuegos/F": {
+    "modelo": "qwen4-q3-ista-daslab",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto1-fuegos\\qwen4-q3-ista-daslab",
+    "contexto": 131072
+  },
+  "reto1-fuegos/G": {
+    "modelo": "haiku55",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto1-fuegos\\haiku55",
+    "contexto": 131072
+  },
+  "reto1-fuegos/H": {
+    "modelo": "qwen35-4b",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto1-fuegos\\qwen35-4b",
+    "contexto": 131072
+  },
+  "reto1-fuegos/I": {
+    "modelo": "qwen4-q3-unsloth35",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto1-fuegos\\qwen4-q3-unsloth35",
+    "contexto": 131072
+  },
+  "reto1-fuegos/J": {
+    "modelo": "gemma4",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto1-fuegos\\gemma4",
+    "contexto": 131072
+  },
+  "reto2-acuario/A": {
+    "modelo": "qwen4-q4-unsloth",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto2-acuario\\qwen4-q4-unsloth",
+    "contexto": 131072
+  },
+  "reto2-acuario/B": {
+    "modelo": "haiku55",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto2-acuario\\haiku55",
+    "contexto": 131072
+  },
+  "reto2-acuario/C": {
+    "modelo": "qwen4-q3-ista-daslab",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto2-acuario\\qwen4-q3-ista-daslab",
+    "contexto": 131072
+  },
+  "reto2-acuario/D": {
+    "modelo": "gemma4",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto2-acuario\\gemma4",
+    "contexto": 131072
+  },
+  "reto2-acuario/E": {
+    "modelo": "qwen35-4b-q8",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto2-acuario\\qwen35-4b-q8",
+    "contexto": 131072
+  },
+  "reto2-acuario/F": {
+    "modelo": "qwen4-q3-unsloth35",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto2-acuario\\qwen4-q3-unsloth35",
+    "contexto": 131072
+  },
+  "reto2-acuario/G": {
+    "modelo": "qwen35-9b-q8",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto2-acuario\\qwen35-9b-q8",
+    "contexto": 131072
+  },
+  "reto2-acuario/H": {
+    "modelo": "qwen35-2b",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto2-acuario\\qwen35-2b",
+    "contexto": 131072
+  },
+  "reto2-acuario/I": {
+    "modelo": "qwen36",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto2-acuario\\qwen36",
+    "contexto": 131072
+  },
+  "reto2-acuario/J": {
+    "modelo": "qwen35-4b",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto2-acuario\\qwen35-4b",
+    "contexto": 131072
+  },
+  "reto3-hexagono/A": {
+    "modelo": "qwen35-4b",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto3-hexagono\\qwen35-4b",
+    "contexto": 131072
+  },
+  "reto3-hexagono/B": {
+    "modelo": "qwen4-q3-unsloth35",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto3-hexagono\\qwen4-q3-unsloth35",
+    "contexto": 131072
+  },
+  "reto3-hexagono/C": {
+    "modelo": "qwen35-2b",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto3-hexagono\\qwen35-2b",
+    "contexto": 131072
+  },
+  "reto3-hexagono/D": {
+    "modelo": "gemma4",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto3-hexagono\\gemma4",
+    "contexto": 131072
+  },
+  "reto3-hexagono/E": {
+    "modelo": "qwen4-q4-unsloth",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto3-hexagono\\qwen4-q4-unsloth",
+    "contexto": 131072
+  },
+  "reto3-hexagono/F": {
+    "modelo": "haiku55",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto3-hexagono\\haiku55",
+    "contexto": 131072
+  },
+  "reto3-hexagono/G": {
+    "modelo": "qwen4-q3-ista-daslab",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto3-hexagono\\qwen4-q3-ista-daslab",
+    "contexto": 131072
+  },
+  "reto3-hexagono/H": {
+    "modelo": "qwen35-9b-q8",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto3-hexagono\\qwen35-9b-q8",
+    "contexto": 131072
+  },
+  "reto3-hexagono/I": {
+    "modelo": "qwen36",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto3-hexagono\\qwen36",
+    "contexto": 131072
+  },
+  "reto3-hexagono/J": {
+    "modelo": "qwen35-4b-q8",
+    "ruta": "C:\\AI\\pruebas-qwen4\\resultados-128k\\reto3-hexagono\\qwen35-4b-q8",
+    "contexto": 131072
+  }
+}

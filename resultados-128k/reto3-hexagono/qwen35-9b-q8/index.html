@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hexágono con Pelotas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #1a1a2e;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        canvas {
+            display: block;
+        }
+        #controls {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 15px;
+            color: white;
+            min-width: 220px;
+        }
+        #controls h2 {
+            margin-bottom: 15px;
+            font-size: 18px;
+            border-bottom: 1px solid rgba(255,255,255,0.3);
+            padding-bottom: 10px;
+        }
+        .control-group {
+            margin-bottom: 15px;
+        }
+        .control-group label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255,255,255,0.2);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #4ecdc4;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .control-group input[type="range"]::-webkit-slider-thumb:hover {
+            background: #45b7af;
+        }
+        .control-group input[type="number"] {
+            width: 60px;
+            padding: 3px 8px;
+            border: none;
+            border-radius: 5px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            font-size: 13px;
+            text-align: center;
+        }
+        .info {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            color: rgba(255,255,255,0.5);
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <div id="controls">
+        <h2>Controles</h2>
+        <div class="control-group">
+            <label>Velocidad de giro: <span id="speedValue">1.0</span></label>
+            <input type="range" id="speed" min="0" max="3" step="0.1" value="1">
+        </div>
+        <div class="control-group">
+            <label>Gravedad: <span id="gravityValue">0.3</span></label>
+            <input type="range" id="gravity" min="0" max="1" step="0.01" value="0.3">
+        </div>
+        <div class="control-group">
+            <label>Cantidad de pelotas: <span id="ballCountValue">50</span></label>
+            <input type="range" id="ballCount" min="10" max="200" step="10" value="50">
+        </div>
+        <div class="control-group">
+            <label>Rebote (0-1): <span id="reboundValue">0.8</span></label>
+            <input type="range" id="rebound" min="0" max="1" step="0.05" value="0.8">
+        </div>
+        <div class="control-group">
+            <label>Tamaño pelota: <span id="ballSizeValue">8</span></label>
+            <input type="range" id="ballSize" min="3" max="15" step="1" value="8">
+        </div>
+    </div>
+    <div class="info">Haz clic dentro del hexágono para añadir pelotas</div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Configuración
+        let config = {
+            rotationSpeed: 0.01,
+            gravity: 0.3,
+            ballCount: 50,
+            rebound: 0.8,
+            ballSize: 8,
+            hexRadius: 250,
+            wallBounce: 0.7
+        };
+
+        // Colores para las pelotas
+        const colors = [
+            '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7',
+            '#DDA0DD', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E9',
+            '#F8B500', '#00CED1', '#FF6347', '#4169E1', '#32CD32'
+        ];
+
+        let balls = [];
+        let mouseX = 0, mouseY = 0;
+        let isMouseDown = false;
+        let hexAngle = 0;
+
+        // Clase Pelota
+        class Ball {
+            constructor(x, y, vx = 0, vy = 0, color = null) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx || (Math.random() - 0.5) * 4;
+                this.vy = vy || (Math.random() - 0.5) * 4;
+                this.radius = config.ballSize;
+                this.color = color || colors[Math.floor(Math.random() * colors.length)];
+                this.mass = this.radius;
+                this.radius2 = this.radius * this.radius;
+            }
+
+            update() {
+                // Aplicar gravedad (siempre hacia abajo, no gira con el hexágono)
+                this.vy += config.gravity;
+
+                // Mover
+                this.x += this.vx;
+                this.y += this.vy;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.closePath();
+
+                // Brillo
+                ctx.beginPath();
+                ctx.arc(this.x - this.radius * 0.3, this.y - this.radius * 0.3, this.radius * 0.2, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255,255,255,0.3)';
+                ctx.fill();
+                ctx.closePath();
+            }
+        }
+
+        // Función para obtener las paredes del hexágono
+        function getHexagonWalls() {
+            const walls = [];
+            const numSides = 6;
+            const angleStep = (Math.PI * 2) / numSides;
+
+            for (let i = 0; i < numSides; i++) {
+                const theta1 = hexAngle + i * angleStep;
+                const theta2 = hexAngle + (i + 1) * angleStep;
+
+                const x1 = Math.cos(theta1) * config.hexRadius;
+                const y1 = Math.sin(theta1) * config.hexRadius;
+                const x2 = Math.cos(theta2) * config.hexRadius;
+                const y2 = Math.sin(theta2) * config.hexRadius;
+
+                // Vector de la pared
+                const dx = x2 - x1;
+                const dy = y2 - y1;
+
+                // Normal (apunta hacia adentro del hexágono)
+                const nx = -dy;
+                const ny = dx;
+                const len = Math.sqrt(nx * nx + ny * ny);
+                const nux = nx / len;
+                const nuy = ny / len;
+
+                // Punto medio de la pared
+                const midX = (x1 + x2) / 2;
+                const midY = (y1 + y2) / 2;
+
+                // Distancia desde el centro al punto medio
+                const dist = Math.sqrt(midX * midX + midY * midY);
+
+                walls.push({
+                    x1: x1,
+                    y1: y1,
+                    x2: x2,
+                    y2: y2,
+                    nx: nux,
+                    ny: nuy,
+                    midX: midX,
+                    midY: midY,
+                    dist: dist,
+                    nux: nux,
+                    nuy: nuy
+                });
+            }
+
+            return walls;
+        }
+
+        // Función para resolver colisión entre dos pelotas
+        function resolveBallBallCollision(b1, b2) {
+            const dx = b2.x - b1.x;
+            const dy = b2.y - b1.y;
+            const distSq = dx * dx + dy * dy;
+            const minDist = b1.radius + b2.radius;
+
+            if (distSq > 0 && distSq < minDist * minDist) {
+                const dist = Math.sqrt(distSq);
+                const overlap = minDist - dist;
+
+                // Separar las pelotas
+                const nx = dx / dist;
+                const ny = dy / dist;
+
+                const separationX = nx * overlap * 0.5;
+                const separationY = ny * overlap * 0.5;
+
+                b1.x -= separationX;
+                b1.y -= separationY;
+                b2.x += separationX;
+                b2.y += separationY;
+
+                // Resolución de impulsos (colisión elástica)
+                const dvx = b2.vx - b1.vx;
+                const dvy = b2.vy - b1.vy;
+
+                const velAlongNormal = dvx * nx + dvy * ny;
+
+                if (velAlongNormal < 0) {
+                    const restitution = config.rebound;
+                    const j = -(1 + restitution) * velAlongNormal;
+                    const invMass1 = 1 / b1.mass;
+                    const invMass2 = 1 / b2.mass;
+
+                    const impulse = j / (invMass1 + invMass2);
+
+                    const impulseX = impulse * nx;
+                    const impulseY = impulse * ny;
+
+                    b1.vx -= impulseX * invMass1;
+                    b1.vy -= impulseY * invMass1;
+                    b2.vx += impulseX * invMass2;
+                    b2.vy += impulseY * invMass2;
+                }
+            }
+        }
+
+        // Función para resolver colisión con pared
+        function resolveWallCollision(ball, wall, wallVel) {
+            // Vector desde el punto 1 de la pared hasta la pelota
+            const dx = ball.x - wall.x1;
+            const dy = ball.y - wall.y1;
+
+            // Proyectar sobre la pared
+            const wallDx = wall.x2 - wall.x1;
+            const wallDy = wall.y2 - wall.y1;
+            const wallLen = Math.sqrt(wallDx * wallDx + wallDy * wallDy);
+            const wallNx = wallDx / wallLen;
+            const wallNy = wallDy / wallLen;
+
+            const proj = dx * wallNx + dy * wallNy;
+
+            // Punto proyectado
+            const projX = wall.x1 + proj * wallNx;
+            const projY = wall.y1 + proj * wallNy;
+
+            // Vector desde el punto proyectado hasta la pelota
+            const relX = ball.x - projX;
+            const relY = ball.y - projY;
+
+            // Distancia al punto proyectado
+            const distToSegment = Math.sqrt(relX * relX + relY * relY);
+
+            if (distToSegment <= ball.radius) {
+                // Normal de la pared (ya apunta hacia adentro)
+                const nx = wall.nx;
+                const ny = wall.ny;
+
+                // Distancia desde la pelota hasta la pared a lo largo de la normal
+                const distToWall = (ball.x - wall.x1) * nx + (ball.y - wall.y1) * ny - ball.radius;
+
+                if (distToWall < 0) {
+                    // Separar
+                    const overlap = -distToWall;
+                    ball.x += nx * overlap;
+                    ball.y += ny * overlap;
+
+                    // Calcular velocidad de la pared en este punto
+                    // La pared se mueve en dirección tangencial
+                    const wallAngle = hexAngle + Math.atan2(wall.y2 - wall.y1, wall.x2 - wall.x1);
+                    const wallTangentX = Math.cos(wallAngle);
+                    const wallTangentY = Math.sin(wallAngle);
+
+                    // Velocidad angular del hexágono
+                    const angularVel = config.rotationSpeed * 0.015;
+
+                    // Velocidad lineal de la pared (v = ω × r)
+                    const rX = wall.midX;
+                    const rY = wall.midY;
+                    const wallVelX = -angularVel * rY;
+                    const wallVelY = angularVel * rX;
+
+                    // Reflejar la velocidad de la pelota
+                    const vDotN = ball.vx * nx + ball.vy * ny;
+                    const vDotT = ball.vx * wallTangentX + ball.vy * wallTangentY;
+
+                    ball.vx = (vDotT * wallTangentX + vDotN * nx) * config.wallBounce + wallVelX * (1 - config.wallBounce);
+                    ball.vy = (vDotT * wallTangentY + vDotN * ny) * config.wallBounce + wallVelY * (1 - config.wallBounce);
+                }
+            }
+        }
+
+        // Verificar si una pelota está dentro del hexágono
+        function isInsideHexagon(x, y) {
+            const walls = getHexagonWalls();
+            for (let wall of walls) {
+                const dist = (x - wall.x1) * wall.nx + (y - wall.y1) * wall.ny;
+                if (dist < 0) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // Añadir pelota al hacer clic
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+
+            if (isInsideHexagon(mouseX, mouseY)) {
+                // Añadir varias pelotas al hacer clic
+                for (let i = 0; i < 3; i++) {
+                    balls.push(new Ball(mouseX, mouseY));
+                }
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+        });
+
+        // Controles
+        document.getElementById('speed').addEventListener('input', (e) => {
+            config.rotationSpeed = parseFloat(e.target.value) * 0.01;
+            document.getElementById('speedValue').textContent = parseFloat(e.target.value).toFixed(1);
+        });
+
+        document.getElementById('gravity').addEventListener('input', (e) => {
+            config.gravity = parseFloat(e.target.value);
+            document.getElementById('gravityValue').textContent = config.gravity.toFixed(2);
+        });
+
+        document.getElementById('ballCount').addEventListener('input', (e) => {
+            const targetCount = parseInt(e.target.value);
+            const diff = targetCount - balls.length;
+
+            if (diff > 0) {
+                for (let i = 0; i < diff; i++) {
+                    balls.push(new Ball(
+                        Math.random() * config.hexRadius * 0.8,
+                        Math.random() * config.hexRadius * 0.8,
+                        (Math.random() - 0.5) * 4,
+                        (Math.random() - 0.5) * 4
+                    ));
+                }
+            } else if (diff < 0) {
+                balls.splice(0, Math.abs(diff));
+            }
+            document.getElementById('ballCountValue').textContent = targetCount;
+        });
+
+        document.getElementById('rebound').addEventListener('input', (e) => {
+            config.rebound = parseFloat(e.target.value);
+            document.getElementById('reboundValue').textContent = config.rebound.toFixed(2);
+        });
+
+        document.getElementById('ballSize').addEventListener('input', (e) => {
+            config.ballSize = parseInt(e.target.value);
+            document.getElementById('ballSizeValue').textContent = config.ballSize;
+            balls.forEach(ball => {
+                ball.radius = config.ballSize;
+                ball.radius2 = config.ballSize * config.ballSize;
+                ball.mass = config.ballSize;
+            });
+        });
+
+        // Inicializar con algunas pelotas
+        function initBalls() {
+            balls = [];
+            const targetCount = config.ballCount;
+
+            for (let i = 0; i < targetCount; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const dist = Math.random() * config.hexRadius * 0.5;
+                const x = Math.cos(angle) * dist;
+                const y = Math.sin(angle) * dist;
+                balls.push(new Ball(x, y));
+            }
+        }
+
+        // Bucle principal
+        function animate() {
+            // Limpiar canvas
+            ctx.fillStyle = '#1a1a2e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Ajustar tamaño del canvas
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            // Centrar el hexágono
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+
+            // Dibujar hexágono
+            const walls = getHexagonWalls();
+            ctx.beginPath();
+            ctx.moveTo(centerX + walls[0].x1, centerY + walls[0].y1);
+            for (let i = 1; i < walls.length; i++) {
+                ctx.lineTo(centerX + walls[i].x2, centerY + walls[i].y2);
+            }
+            ctx.closePath();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Dibujar borde brillante
+            ctx.strokeStyle = 'rgba(78, 205, 196, 0.5)';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+
+            // Actualizar ángulo del hexágono
+            hexAngle += config.rotationSpeed;
+
+            // Actualizar y mover pelotas
+            for (let ball of balls) {
+                ball.update();
+
+                // Colisión con paredes
+                for (let wall of walls) {
+                    resolveWallCollision(ball, wall, {x: 0, y: 0});
+                }
+
+                // Mantener dentro del hexágono
+                if (!isInsideHexagon(ball.x, ball.y)) {
+                    // Proyectar de vuelta al centro
+                    const angle = Math.atan2(ball.y - centerY, ball.x - centerX);
+                    const dist = Math.max(0, config.hexRadius - ball.radius);
+                    ball.x = centerX + Math.cos(angle) * dist;
+                    ball.y = centerY + Math.sin(angle) * dist;
+                    ball.vy += config.gravity * 2;
+                }
+            }
+
+            // Resolver colisiones entre pelotas
+            for (let i = 0; i < balls.length; i++) {
+                for (let j = i + 1; j < balls.length; j++) {
+                    resolveBallBallCollision(balls[i], balls[j]);
+                }
+            }
+
+            // Dibujar pelotas
+            for (let ball of balls) {
+                ball.draw();
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // Redimensionar canvas
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // Iniciar
+        initBalls();
+        animate();
+    </script>
+</body>
+</html>

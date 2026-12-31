@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clima Animado: Lluvia y Nieve</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #050508;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(20, 20, 30, 0.7);
+            padding: 20px;
+            border-radius: 15px;
+            color: white;
+            backdrop-filter: blur(10px);
+            user-select: none;
+            z-index: 100;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            width: 220px;
+        }
+
+        .mode-indicator {
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #aaa;
+        }
+
+        .control-group {
+            margin-bottom: 18px;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            margin-bottom: 8px;
+            color: #888;
+            text-transform: uppercase;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            font-size: 14px;
+            cursor: pointer;
+            background: #3a3a4a;
+            border: none;
+            color: white;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #4a4a5a;
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            accent-color: #5c7cfa;
+        }
+    </style>
+</head>
+<body>
+
+<div id="ui">
+    <div class="mode-indicator" id="modeText">Lluvia</div>
+    <div class="control-group">
+        <button id="toggleMode">Cambiar a Nieve</button>
+    </div>
+    <div class="control-group">
+        <label for="intensity">Intensidad</label>
+        <input type="range" id="intensity" min="10" max="500" value="150">
+    </div>
+    <div class="control-group">
+        <label for="wind">Viento</label>
+        <input type="range" id="wind" min="-100" max="100" value="0">
+    </div>
+</div>
+
+<canvas id="bgCanvas"></canvas>
+<canvas id="snowCanvas"></canvas>
+<canvas id="mainCanvas"></canvas>
+
+<script>
+    const mainCanvas = document.getElementById('mainCanvas');
+    const ctx = mainCanvas.getContext('2d');
+    const snowCanvas = document.getElementById('snowCanvas');
+    const snowCtx = snowCanvas.getContext('2d');
+    const bgCanvas = document.getElementById('bgCanvas');
+    const bgCtx = bgCanvas.getContext('2d');
+
+    const modeText = document.getElementById('modeText');
+    const toggleBtn = document.getElementById('toggleMode');
+    const intensitySlider = document.getElementById('intensity');
+    const windSlider = document.getElementById('wind');
+
+    let width, height;
+    let mode = 'rain'; // 'rain' or 'snow'
+    let particles = [];
+    let splashes = [];
+
+    // Configuration Constants
+    const GROUND_LEVEL_RATIO = 0.85;
+
+    function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        mainCanvas.width = snowCanvas.width = bgCanvas.width = width;
+        mainCanvas.height = snowCanvas.height = bgCanvas.height = height;
+        drawBackground();
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+
+    class Particle {
+        constructor(type) {
+            this.type = type; // 'rain' or 'snow'
+            this.init();
+        }
+
+        init() {
+            const windVal = parseInt(windSlider.value) / 50;
+            this.x = Math.random() * width;
+            this.y = Math.random() * -height;
+
+            if (this.type === 'rain') {
+                this.vx = (Math.random() * 2 - 1) + windVal;
+                this.vy = Math.random() * 10 + 15;
+                this.w = 1 + Math.random() * 1;
+                this.h = 10 + Math.random() * 15;
+            } else {
+                this.vx = (Math.random() * 1 - 0.5) + windVal;
+                this.vy = Math.random() * 1 + 0.5;
+                this.r = Math.random() * 3 + 1;
+                this.wobble = Math.random() * Math.PI * 2;
+                this.wobbleSpeed = Math.random() * 0.05;
+            }
+        }
+
+        update() {
+            const windVal = parseInt(windSlider.value) / 100;
+
+            if (this.type === 'rain') {
+                this.y += this.vy;
+                this.x += this.vx + windVal * 5;
+
+                if (this.y > height * GROUND_LEVEL_RATIO) {
+                    createSplash(this.x, height * GROUND_LEVEL_RATIO);
+                    this.init();
+                }
+            } else {
+                this.y += this.vy;
+                this.wobble += this.wobbleSpeed;
+                this.x += this.vx + windVal * 2 + Math.sin(this.wobble) * 0.5;
+
+                if (this.y > height * GROUND_LEVEL_RATIO) {
+                    accumulateSnow(this.x, height * GROUND_LEVEL_RATIO);
+                    this.init();
+                }
+            }
+
+            // Wrap around
+            if (this.x > width + 20) this.x = -20;
+            if (this.x < -20) this.x = width + 20;
+            if (this.y > height + 20) this.y = -20;
+        }
+
+        draw() {
+            if (this.type === 'rain') {
+                ctx.strokeStyle = 'rgba(174, 194, 224, 0.4)';
+                ctx.lineWidth = this.w;
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y);
+                ctx.lineTo(this.x + (this.vx * 0.2), this.y + this.h);
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+    }
+
+    class Splash {
+        constructor(x, y) {
+            this.x = x;
+            this.y = y;
+            this.vx = (Math.random() - 0.5) * 4;
+            this.vy = -Math.random() * 3;
+            this.life = 1.0;
+            this.decay = Math.random() * 0.05 + 0.03;
+        }
+        update() {
+            this.x += this.vx;
+            this.y += this.vy;
+            this.vy += 0.2;
+            this.life -= this.decay;
+        }
+        draw() {
+            ctx.strokeStyle = `rgba(174, 194, 224, ${this.life})`;
+            ctx.beginPath();
+            ctx.moveTo(this.x, this.y);
+            ctx.lineTo(this.x + this.vx * 2, this.y + this.vy * 2);
+            ctx.stroke();
+        }
+    }
+
+    function createSplash(x, y) {
+        splashes.push(new Splash(x, y));
+    }
+
+    function accumulateSnow(x, y) {
+        // Draw a small white dot on the persistent snow canvas
+        snowCtx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+        snowCtx.beginPath();
+        snowCtx.arc(x, y, 2, 0, Math.PI * 2);
+        snowCtx.fill();
+    }
+
+    function drawBackground() {
+        // Sky Gradient
+        const grad = bgCtx.createLinearGradient(0, 0, 0, height);
+        if (mode === 'rain') {
+            grad.addColorStop(0, '#050508');
+            grad.addColorStop(1, '#101020');
+        } else {
+            grad.addColorStop(0, '#0a0a15');
+            grad.addColorStop(1, '#202030');
+        }
+        bgCtx.fillStyle = grad;
+        bgCtx.fillRect(0, 0, width, height);
+
+        // Distant mountains
+        bgCtx.fillStyle = mode === 'rain' ? '#080810' : '#151525';
+        bgCtx.beginPath();
+        bgCtx.moveTo(0, height * GROUND_LEVEL_RATIO);
+        bgCtx.lineTo(width * 0.15, height * 0.6);
+        bgCtx.lineTo(width * 0.4, height * 0.8);
+        bgCtx.lineTo(width * 0.6, height * 0.5);
+        bgCtx.lineTo(width * 0.85, height * 0.75);
+        bgCtx.lineTo(width, height * GROUND_LEVEL_RATIO);
+        bgCtx.fill();
+
+        // Ground
+        bgCtx.fillStyle = mode === 'rain' ? '#050505' : '#101015';
+        bgCtx.fillRect(0, height * GROUND_LEVEL_RATIO, width, height * (1 - GROUND_LEVEL_RATIO));
+    }
+
+    function update() {
+        const targetCount = parseInt(intensitySlider.value);
+
+        // Sync particle type and count
+        if (particles.length < targetCount) {
+            for (let i = particles.length; i < targetCount; i++) {
+                particles.push(new Particle(mode === 'rain' ? 'rain' : 'snow'));
+            }
+        } else if (particles.length > targetCount) {
+            particles.length = targetCount;
+        }
+
+        // Particles update
+        for (let p of particles) {
+            // If mode changed, re-init particles to avoid mix
+            if (p.type !== (mode === 'rain' ? 'rain' : 'snow')) {
+                p.type = mode === 'rain' ? 'rain' : 'snow';
+                p.init();
+            }
+            p.update();
+        }
+
+        // Splashes update
+        for (let i = splashes.length - 1; i >= 0; i--) {
+            splashes[i].update();
+            if (splashes[i].life <= 0) splashes.splice(i, 1);
+        }
+    }
+
+    function render() {
+        // Clear main
+        ctx.clearRect(0, 0, width, height);
+
+        // Draw background
+        ctx.drawImage(bgCanvas, 0, 0);
+
+        // Draw snow accumulation layer if in snow mode
+        if (mode === 'snow') {
+            ctx.drawImage(snowCanvas, 0, 0);
+        } else {
+            // If in rain mode, we should probably clear the snow canvas
+            // or just not draw it. To keep it "persistent" if we switch back,
+            // we just don't clear it. But to keep it clean, let's clear when switching.
+        }
+
+        // Draw splashes
+        for (let s of splashes) s.draw();
+
+        // Draw particles
+        for (let p of particles) p.draw();
+
+        update();
+        requestAnimationFrame(render);
+    }
+
+    // UI Logic
+    toggleBtn.addEventListener('click', () => {
+        if (mode === 'rain') {
+            mode = 'snow';
+            modeText.innerText = 'Nieve';
+            toggleBtn.innerText = 'Cambiar a Lluvia';
+            // Clear snow canvas for fresh start? Or keep?
+            // Let's keep it for accumulation persistence.
+        } else {
+            mode = 'rain';
+            modeText.innerText = 'Lluvia';
+            toggleBtn.innerText = 'Cambiar a Nieve';
+            // When switching to rain, we just stop drawing the snowCanvas
+        }
+
+        // Clear particles and rebuild to ensure type consistency
+        particles = [];
+        splashes = [];
+        drawBackground();
+    });
+
+    // Manual switch of background when mode changes
+    const originalDrawBg = drawBackground;
+    drawBackground = () => {
+        originalDrawBg();
+        // If switching to rain, we might want to clear snow canvas
+        // but let's decide based on user experience.
+        // The user wants snow to accumulate.
+    };
+
+    // Start loop
+    render();
+
+</script>
+</body>
+</html>

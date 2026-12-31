@@ -1,0 +1,14 @@
+Objetivo: un espectáculo de fuegos artificiales en canvas, a pantalla completa, sobre una ciudad de noche junto al agua.
+
+Resultado esperado:
+- Los cohetes suben dejando estela y explotan en chispas de colores que caen con gravedad y se apagan poco a poco.
+- Las explosiones se reflejan en el agua.
+- Los cohetes se lanzan solos cada cierto tiempo.
+- Al hacer clic se lanza un cohete hacia el punto del clic, desde un origen al azar en la parte de abajo, y explota al llegar. La trayectoria nunca se inclina más de 45 grados respecto a la vertical.
+- Hay un botón "Gran final" que lanza 30 cohetes en pocos segundos.
+
+Entrega: un solo archivo index.html, sin librerías externas ni internet, que funcione sin errores al abrirlo.
+
+El tiempo también cuenta: se calificará lo que haya en index.html a los 10, 20 y 30 minutos, además del resultado final.
+
+Tienes libertad para hacerlo como mejor creas; si lo ves necesario, haz un plan y ejecútalo. Lo que importa es cumplir el objetivo. Trabaja solo en la carpeta actual: no crees, modifiques ni borres nada fuera de ella. Guarda index.html en la carpeta actual usando rutas relativas; no inventes rutas absolutas.

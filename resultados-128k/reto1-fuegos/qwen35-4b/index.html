@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fuegos Artificiales - Ciudad Noche</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            overflow: hidden;
+            background: #000;
+        }
+        canvas {
+            display: block;
+        }
+        #controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+        }
+        #grandFinale {
+            padding: 15px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(231, 76, 60, 0.5);
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        #grandFinale:hover {
+            transform: translateX(-50%) scale(1.05);
+            box-shadow: 0 8px 30px rgba(231, 76, 60, 0.7);
+        }
+        #grandFinale:active {
+            transform: translateX(-50%) scale(0.98);
+        }
+        .instructions {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+            text-align: center;
+            pointer-events: none;
+            z-index: 100;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="instructions">
+        Haz clic para lanzar un cohete | Gran Final - Botón inferior
+    </div>
+    <canvas id="canvas"></canvas>
+    <div id="controls">
+        <button id="grandFinale">🎆 Gran Final</button>
+    </div>
+
+    <script>
+        // Configuración inicial
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+
+        // Ajustar canvas al tamaño de pantalla
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Colores para fuegos artificiales
+        const colors = [
+            '#FF0000', '#00FF00', '#0000FF', '#FFFF00',
+            '#FF00FF', '#00FFFF', '#FFA500', '#FF69B4',
+            '#8B0000', '#006400', '#000080', '#FFD700'
+        ];
+
+        // Sistema de partículas
+        class Particle {
+            constructor(x, y, color, isSpark = true) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.isSpark = isSpark;
+                this.alpha = 1;
+
+                if (isSpark) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = Math.random() * 3 + 1;
+                    this.vx = Math.cos(angle) * speed;
+                    this.vy = Math.sin(angle) * speed;
+                    this.gravity = 0.15;
+                    this.friction = 0.98;
+                    this.size = Math.random() * 3 + 1;
+                    this.decay = Math.random() * 0.015 + 0.005;
+                } else {
+                    // Estela del cohete
+                    this.vx = 0;
+                    this.vy = -2;
+                    this.gravity = 0;
+                    this.friction = 0.99;
+                    this.size = Math.random() * 2 + 1;
+                    this.decay = 0.02;
+                }
+            }
+
+            update() {
+                this.vx *= this.friction;
+                this.vy *= this.friction;
+                this.vy += this.gravity;
+                this.x += this.vx;
+                this.y += this.vy;
+                this.alpha -= this.decay;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.alpha);
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Cohete
+        class Rocket {
+            constructor(x, y, targetX, targetY) {
+                this.x = x;
+                this.y = y;
+                this.targetX = targetX;
+                this.targetY = targetY;
+                this.trail = [];
+                this.exploded = false;
+
+                // Calcular ángulo con restricción de 45° desde vertical
+                const dx = targetX - x;
+                const dy = targetY - y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                // Ángulo objetivo
+                let angle = Math.atan2(dy, dx);
+
+                // Restricción: ángulo máximo 45° desde vertical (0°)
+                // Esto significa que el ángulo debe estar entre -45° y +45°
+                const maxAngle = Math.PI / 4;
+                let angleDiff = Math.abs(angle);
+                if (angleDiff > Math.PI / 4) {
+                    // Ajustar para mantener ángulo ≤ 45° desde vertical
+                    const verticalAngle = Math.PI / 2;
+                    let adjustedAngle = Math.abs(angleDiff - verticalAngle);
+                    if (adjustedAngle > Math.PI / 4) {
+                        adjustedAngle = Math.PI / 4;
+                    }
+                    angle = Math.sign(angle) * (verticalAngle - adjustedAngle);
+                }
+
+                // Velocidad inicial
+                const speed = Math.min(12, dist / 300);
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.acceleration = 0.8;
+                this.trailMax = 10;
+            }
+
+            update() {
+                if (this.exploded) return;
+
+                // Aumentar velocidad gradualmente
+                this.vy -= this.acceleration;
+
+                // Calcular posición proyectada
+                const dx = this.targetX - this.x;
+                const dy = this.targetY - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                // Si se acerca al objetivo
+                if (dist < 5) {
+                    this.exploded = true;
+                    this.createExplosion();
+                    return;
+                }
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Agregar estela
+                this.trail.push({x: this.x, y: this.y, alpha: 1});
+                if (this.trail.length > this.trailMax) {
+                    this.trail.shift();
+                }
+            }
+
+            createExplosion() {
+                const centerX = this.x;
+                const centerY = this.y;
+
+                // Colores de la explosión
+                const explosionColors = colors.filter((_, i) => i % 2 === 0);
+
+                // Crear partículas de explosión
+                for (let i = 0; i < 60; i++) {
+                    const color = explosionColors[Math.floor(Math.random() * explosionColors.length)];
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = Math.random() * 8 + 2;
+                    particles.push(new Particle(centerX + Math.cos(angle) * 5,
+                                              centerY + Math.sin(angle) * 5,
+                                              color, false));
+                }
+
+                // Partículas principales
+                for (let i = 0; i < 30; i++) {
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    particles.push(new Particle(centerX, centerY, color));
+                }
+            }
+
+            draw(ctx) {
+                // Dibujar estela
+                for (let i = 0; i < this.trail.length - 1; i++) {
+                    const point = this.trail[i];
+                    const nextPoint = this.trail[i + 1];
+                    const alpha = (i / this.trail.length) * 0.6;
+
+                    ctx.save();
+                    ctx.globalAlpha = alpha;
+                    ctx.strokeStyle = `hsl(${Math.random() * 60 + 30}, 100%, 50%)`;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(point.x, point.y);
+                    ctx.lineTo(nextPoint.x, nextPoint.y);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Dibujar cohete
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(Math.atan2(this.vy, this.vx));
+
+                // Cuerpo del cohete
+                ctx.fillStyle = '#FFF';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 3, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Punta
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                ctx.arc(0, 0, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Motor
+                ctx.fillStyle = '#FFF';
+                ctx.beginPath();
+                ctx.ellipse(0, 5, 1, 4, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+        }
+
+        // Ciudad
+        class Building {
+            constructor(x, width, height) {
+                this.x = x;
+                this.width = width;
+                this.height = height;
+                this.windows = [];
+                this.generateWindows();
+            }
+
+            generateWindows() {
+                const numWindows = Math.floor(this.height * 0.3);
+                const spacing = this.height / numWindows;
+
+                for (let i = 0; i < numWindows; i++) {
+                    const y = Math.random() * this.height;
+                    const width = Math.random() * 3 + 2;
+                    const height = Math.random() * 4 + 2;
+                    const opacity = Math.random() * 0.5 + 0.1;
+                    this.windows.push({
+                        x: Math.random() * (this.width - width),
+                        y,
+                        width,
+                        height,
+                        opacity
+                    });
+                }
+            }
+
+            draw(ctx, isNight) {
+                // Silueta del edificio
+                ctx.fillStyle = '#1a1a2e';
+                ctx.fillRect(this.x, height - this.height, this.width, this.height);
+
+                // Ventanas
+                ctx.fillStyle = isNight ? '#1e3a5f' : '#0f2a4d';
+                this.windows.forEach(win => {
+                    ctx.globalAlpha = win.opacity;
+                    ctx.fillRect(this.x + win.x, height - this.height + win.y, win.width, win.height);
+                });
+                ctx.globalAlpha = 1;
+
+                // Resplandor en algunas ventanas
+                if (Math.random() < 0.15) {
+                    ctx.fillStyle = '#FFF';
+                    ctx.globalAlpha = Math.random() * 0.3 + 0.1;
+                    ctx.fillRect(this.x + win.x, height - this.height + win.y, win.width, win.height);
+                }
+            }
+        }
+
+        // Generar ciudad
+        const buildings = [];
+        const waterLevel = height * 0.45;
+        const waterHeight = waterLevel;
+
+        function generateCity() {
+            const cityWidth = width * 0.7;
+            const startX = (width - cityWidth) / 2;
+
+            let currentX = startX;
+            let currentHeight = 50;
+
+            while (currentX < startX + cityWidth) {
+                const width = Math.random() * 80 + 40;
+                const height = Math.random() * 200 + 50;
+
+                // Evitar edificios muy cercanos
+                if (currentX + width > startX + cityWidth) {
+                    width = startX + cityWidth - currentX;
+                }
+
+                buildings.push(new Building(currentX, width, height));
+                currentX += width + Math.random() * 20 + 10;
+                currentHeight = height;
+            }
+        }
+        generateCity();
+
+        // Reflexión en agua
+        function drawWaterReflection(ctx, x, y, color, alpha) {
+            ctx.save();
+            ctx.translate(x, y + waterHeight);
+            ctx.scale(1, -1);
+            ctx.globalAlpha = alpha * 0.4;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(0, 0, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Reflejos de explosiones
+        let waterReflections = [];
+
+        function updateWaterReflections() {
+            // Limpiar reflejos antiguos
+            waterReflections = waterReflections.filter(ref => ref.alpha > 0);
+
+            // Crear reflejos para partículas de explosión
+            particles.forEach(p => {
+                if (!p.isSpark && p.alpha > 0.3) {
+                    waterReflections.push({
+                        x: p.x,
+                        y: p.y + waterHeight,
+                        color: p.color,
+                        alpha: p.alpha,
+                        size: p.size
+                    });
+                }
+            });
+
+            // Mantener reflejos razonables
+            if (waterReflections.length > 200) {
+                waterReflections.splice(0, waterReflections.length - 200);
+            }
+        }
+
+        function drawWaterReflections(ctx) {
+            waterReflections.forEach(ref => {
+                drawWaterReflection(ctx, ref.x, ref.y, ref.color, ref.alpha);
+            });
+        }
+
+        // Auto-lanzador
+        let autoLaunchTimer = 0;
+        const autoLaunchInterval = 8000; // 8 segundos
+
+        function autoLaunch() {
+            autoLaunchTimer = 0;
+
+            // Origen aleatorio en parte inferior
+            const startX = Math.random() * width;
+            const startY = height - 80;
+
+            // Objetivo aleatorio en la ciudad
+            const targetX = Math.random() * width;
+            const targetY = waterLevel - Math.random() * 150;
+
+            rockets.push(new Rocket(startX, startY, targetX, targetY));
+        }
+
+        // Botón Gran Final
+        const grandFinaleBtn = document.getElementById('grandFinale');
+
+        grandFinaleBtn.addEventListener('click', () => {
+            const startTime = Date.now();
+            const duration = 2000; // 2 segundos
+
+            let interval = setInterval(() => {
+                if (Date.now() - startTime > duration) {
+                    clearInterval(interval);
+                    return;
+                }
+
+                const startX = Math.random() * width;
+                const startY = height - 80;
+                const targetX = Math.random() * width;
+                const targetY = waterLevel - Math.random() * 150;
+
+                rockets.push(new Rocket(startX, startY, targetX, targetY));
+            }, duration / 30); // Lanza 30 cohetes en 2 segundos
+        });
+
+        // Click para lanzar cohete
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickY = e.clientY - rect.top;
+
+            // Origen aleatorio en parte inferior (pero no muy cerca del fondo)
+            const startX = Math.random() * width;
+            const startY = height - 100;
+
+            rockets.push(new Rocket(startX, startY, clickX, clickY));
+        });
+
+        // Arrays de objetos
+        let rockets = [];
+        let particles = [];
+
+        // Función principal de renderizado
+        function animate() {
+            // Fondo degradado (ciudad nocturna)
+            const gradient = ctx.createLinearGradient(0, 0, 0, height);
+            gradient.addColorStop(0, '#0a0a2e');
+            gradient.addColorStop(1, '#1a1a4e');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, width, height);
+
+            // Dibujar ciudad
+            buildings.forEach(building => {
+                building.draw(ctx, true);
+            });
+
+            // Dibujar agua
+            ctx.fillStyle = '#1e3a5f';
+            ctx.fillRect(0, waterLevel, width, waterHeight);
+
+            // Detalles del agua (ondas)
+            ctx.strokeStyle = '#2a5a8f';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < width; i += 10) {
+                const waveHeight = Math.sin((i + Date.now() * 0.002) * 0.02) * 3;
+                ctx.beginPath();
+                ctx.moveTo(i, waterLevel);
+                ctx.lineTo(i + 10, waterLevel + waveHeight);
+                ctx.stroke();
+            }
+
+            // Actualizar y dibujar cohetes
+            for (let i = rockets.length - 1; i >= 0; i--) {
+                const rocket = rockets[i];
+                rocket.update();
+                rocket.draw(ctx);
+
+                if (rocket.exploded) {
+                    rockets.splice(i, 1);
+                }
+            }
+
+            // Actualizar y dibujar partículas
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const particle = particles[i];
+                particle.update();
+                particle.draw(ctx);
+
+                if (particle.alpha <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            // Actualizar reflejos en agua
+            updateWaterReflections();
+            drawWaterReflections(ctx);
+
+            requestAnimationFrame(animate);
+        }
+
+        // Iniciar
+        autoLaunch();
+        animate();
+
+        // Añadir más cohetes automáticamente si hay pocos
+        setInterval(() => {
+            if (rockets.length < 3) {
+                autoLaunch();
+            }
+        }, 5000);
+    </script>
+</body>
+</html>

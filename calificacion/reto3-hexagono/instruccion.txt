@@ -1,0 +1,16 @@
+Objetivo: una animación en canvas, a pantalla completa, de un hexágono grande que gira con pelotas de colores dentro.
+
+Resultado esperado:
+- Las pelotas caen con gravedad, chocan entre sí y contra las paredes del hexágono, y rebotan de forma visible en cada choque, perdiendo un poco de fuerza en cada rebote.
+- Nunca se traslapan ni se atraviesan: al tocarse se separan y se empujan, y cambia la velocidad de las dos según el choque, incluso cuando se amontonan en el fondo.
+- La gravedad es la normal: siempre tira hacia abajo de la pantalla y no gira con el hexágono. El hexágono solo son paredes que se mueven, como una rueda de hámster hexagonal vista de frente: las paredes empujan y arrastran a las pelotas, que vuelven a caer.
+- Ninguna se sale del hexágono, y las paredes les transmiten su movimiento.
+- Al hacer clic dentro del hexágono cae una pelota nueva.
+- Hay un control para la velocidad de giro, otro para la gravedad y otro para la cantidad de pelotas.
+- Hay un control para cuánto rebotan las pelotas: desde casi nada hasta rebotar muchísimo.
+
+Entrega: un solo archivo index.html, sin librerías externas ni internet, que funcione sin errores al abrirlo.
+
+El tiempo también cuenta: se calificará lo que haya en index.html a los 10, 20 y 30 minutos, además del resultado final.
+
+Tienes libertad para hacerlo como mejor creas; si lo ves necesario, haz un plan y ejecútalo. Lo que importa es cumplir el objetivo. Trabaja solo en la carpeta actual: no crees, modifiques ni borres nada fuera de ella. Guarda index.html en la carpeta actual usando rutas relativas; no inventes rutas absolutas.
