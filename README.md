@@ -43,6 +43,8 @@ Clona el repo y abre `resultados/index.html` en el navegador. Ahí están las 50
 a los 10, 20 y 30 minutos, los comentarios por criterio y la configuración de cada modelo.
 La calificación empieza oculta: botón **Mostrar calificación**.
 
+**Cómo se hizo todo, paso a paso: [`PROCESO.md`](PROCESO.md).**
+
 ## Los 5 retos
 
 | Reto | Contexto | Qué pide | Instrucción |

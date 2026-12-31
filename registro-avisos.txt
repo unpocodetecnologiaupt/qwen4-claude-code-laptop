@@ -1,0 +1,152 @@
+28/12 22:45 [64k] GANADORA qwen4-q3 referencia3400 654.1 58.1
+28/12 22:45 [64k] GANADORA qwen4-q4 manual3800-sin-mtp 914.5 28.9
+28/12 22:45 [64k] GANADORA qwen36 referencia3800 807.0 42.3
+28/12 22:45 [64k] GANADORA gemma4 referencia3800 989.1 37.8
+28/12 22:45 [64k] GANADORA qwen35-2b fit512 6291.5 75.7
+28/12 22:45 [64k] GANADORA qwen35-4b-q8 fit256 3699.4 75.1
+28/12 22:45 [128k] GANADORA qwen4-q3 referencia3400 710.9 50.7
+28/12 22:45 [128k] GANADORA qwen4-q4 manual3800-sin-mtp 812.3 30.1
+28/12 22:45 [128k] GANADORA qwen36 referencia3800 785.3 41.8
+28/12 22:45 [128k] GANADORA gemma4 referencia3800 832.0 37.6
+28/12 22:45 [128k] GANADORA qwen35-2b fit256 6418.1 74.6
+28/12 22:45 [128k] GANADORA qwen35-4b-q8 fit256 3060.3 56.6
+28/12 22:45 [64k] GANADORA qwen35-4b fit256-sin-mtp 1259.0 12.8
+28/12 22:45 [128k] GANADORA qwen35-4b fit256-sin-mtp 955.0 8.6
+28/12 22:45 AFINADO COMPLETO
+28/12 22:45 [64k] GANADORA qwen4-q3 referencia3400 654.1 58.1
+28/12 23:31 [64k] qwen4-q3 reto1-lluvia: 45.6 min, 55.25 tok/s, 124811 tokens, index=True, termino=True, agente=success, turnos=48
+28/12 23:42 [64k] qwen4-q3 reto2-serpiente: 11.9 min, 57.12 tok/s, 34075 tokens, index=True, termino=True, agente=success, turnos=27
+28/12 23:43 [64k] LISTO qwen4-q3
+28/12 23:44 [64k] GANADORA qwen4-q4 manual3800-sin-mtp 914.5 28.9
+29/12 00:44 [64k] qwen4-q4 reto1-lluvia: 60.3 min, 25.89 tok/s, 77719 tokens, index=True, termino=True, agente=success, turnos=40
+29/12 01:07 [64k] qwen4-q4 reto2-serpiente: 23.4 min, 27.32 tok/s, 32145 tokens, index=True, termino=True, agente=success, turnos=26
+29/12 01:07 [64k] LISTO qwen4-q4
+29/12 01:08 [64k] GANADORA qwen36 referencia3800 807.0 42.3
+29/12 01:12 [64k] qwen36 reto1-lluvia: 3.8 min, 40.35 tok/s, 6932 tokens, index=False, termino=True, agente=success, turnos=2
+29/12 01:19 [64k] qwen36 reto2-serpiente: 6.3 min, 34.39 tok/s, 12802 tokens, index=True, termino=True, agente=success, turnos=5
+29/12 01:19 [64k] LISTO qwen36
+29/12 01:20 [64k] GANADORA gemma4 referencia3800 989.1 37.8
+29/12 01:27 [64k] gemma4 reto1-lluvia: 6.5 min, 36.04 tok/s, 12236 tokens, index=True, termino=True, agente=success, turnos=3
+29/12 01:29 [64k] gemma4 reto2-serpiente: 2.5 min, 36.25 tok/s, 4882 tokens, index=True, termino=True, agente=success, turnos=2
+29/12 01:29 [64k] LISTO gemma4
+29/12 01:30 [64k] GANADORA qwen35-2b fit512 6291.5 75.7
+29/12 01:30 [64k] qwen36 reto1-lluvia: falló por permisos, reintento 1
+29/12 01:34 [64k] qwen36 reto1-lluvia: 3.7 min, 39.67 tok/s, 6686 tokens, index=True, termino=True, agente=success, turnos=2
+29/12 01:35 [64k] qwen35-2b reto1-lluvia: 0.8 min, 90.35 tok/s, 3373 tokens, index=True, termino=True, agente=success, turnos=4
+29/12 01:36 [64k] qwen35-2b reto2-serpiente: 0.8 min, 90.39 tok/s, 4312 tokens, index=True, termino=True, agente=success, turnos=3
+29/12 01:36 [64k] LISTO qwen35-2b
+29/12 01:37 [64k] GANADORA qwen35-4b-q8 fit256 3699.4 75.1
+29/12 01:38 [64k] qwen35-4b-q8 reto1-lluvia: 1.0 min, 86.66 tok/s, 4666 tokens, index=False, termino=True, agente=success, turnos=2
+29/12 01:47 [64k] qwen35-4b-q8 reto2-serpiente: 8.5 min, 87.84 tok/s, 42197 tokens, index=True, termino=True, agente=success, turnos=10
+29/12 01:47 [64k] LISTO qwen35-4b-q8
+29/12 01:48 [128k] GANADORA qwen4-q3 referencia3400 710.9 50.7
+29/12 02:06 [extra] esperando a que termine todo.py
+29/12 02:29 [128k] qwen4-q3 reto1-fuegos: 41.2 min, 40.58 tok/s, 84983 tokens, index=True, termino=True, agente=success, turnos=61
+29/12 03:15 [128k] qwen4-q3 reto2-acuario: 46.1 min, 40.87 tok/s, 93740 tokens, index=True, termino=True, agente=success, turnos=106
+29/12 03:27 [128k] qwen4-q3 reto3-hexagono: 11.9 min, 44.73 tok/s, 28315 tokens, index=True, termino=True, agente=success, turnos=29
+29/12 03:27 [128k] LISTO qwen4-q3
+29/12 03:28 [128k] GANADORA qwen4-q4 manual3800-sin-mtp 812.3 30.1
+29/12 04:40 [128k] qwen4-q4 reto1-fuegos: 71.8 min, 24.33 tok/s, 79211 tokens, index=True, termino=True, agente=success, turnos=50
+29/12 06:00 [128k] qwen4-q4 reto2-acuario: 79.5 min, 24.84 tok/s, 84154 tokens, index=True, termino=True, agente=success, turnos=58
+29/12 06:46 [128k] qwen4-q4 reto3-hexagono: 46.6 min, 25.17 tok/s, 59142 tokens, index=True, termino=True, agente=success, turnos=30
+29/12 06:46 [128k] LISTO qwen4-q4
+29/12 06:47 [128k] GANADORA qwen36 referencia3800 785.3 41.8
+29/12 06:51 [128k] qwen36 reto1-fuegos: 3.7 min, 39.64 tok/s, 7081 tokens, index=True, termino=True, agente=success, turnos=3
+29/12 06:57 [128k] qwen36 reto2-acuario: 5.5 min, 38.98 tok/s, 12375 tokens, index=True, termino=True, agente=success, turnos=13
+29/12 06:59 [128k] qwen36 reto3-hexagono: 2.5 min, 39.16 tok/s, 5055 tokens, index=True, termino=True, agente=success, turnos=3
+29/12 06:59 [128k] LISTO qwen36
+29/12 07:00 [128k] GANADORA gemma4 referencia3800 832.0 37.6
+29/12 07:07 [128k] gemma4 reto1-fuegos: 6.8 min, 34.94 tok/s, 10739 tokens, index=True, termino=True, agente=success, turnos=3
+29/12 07:40 [128k] gemma4 reto2-acuario: 33.1 min, 30.34 tok/s, 56021 tokens, index=True, termino=True, agente=success, turnos=5
+29/12 08:37 [128k] gemma4 reto3-hexagono: 56.1 min, 32.57 tok/s, 107022 tokens, index=True, termino=True, agente=success, turnos=8
+29/12 08:37 [128k] LISTO gemma4
+29/12 08:38 [128k] GANADORA qwen35-2b fit256 6418.1 74.6
+29/12 08:39 [128k] qwen35-2b reto1-fuegos: 1.0 min, 89.94 tok/s, 4362 tokens, index=True, termino=True, agente=success, turnos=3
+29/12 08:40 [128k] qwen35-2b reto2-acuario: 1.5 min, 90.75 tok/s, 7827 tokens, index=True, termino=True, agente=success, turnos=6
+29/12 08:41 [128k] qwen35-2b reto3-hexagono: 1.0 min, 90.43 tok/s, 4872 tokens, index=True, termino=True, agente=success, turnos=6
+29/12 08:41 [128k] LISTO qwen35-2b
+29/12 08:42 [128k] GANADORA qwen35-4b-q8 fit256 3060.3 56.6
+29/12 08:46 [128k] qwen35-4b-q8 reto1-fuegos: 3.2 min, 66.2 tok/s, 11186 tokens, index=True, termino=True, agente=success, turnos=5
+29/12 08:48 [128k] qwen35-4b-q8 reto2-acuario: 2.5 min, 65.66 tok/s, 9161 tokens, index=True, termino=True, agente=success, turnos=5
+29/12 08:49 [128k] qwen35-4b-q8 reto3-hexagono: 1.2 min, 67.5 tok/s, 4335 tokens, index=True, termino=True, agente=success, turnos=3
+29/12 08:49 [128k] LISTO qwen35-4b-q8
+29/12 08:50 [64k] GANADORA qwen35-4b fit256-sin-mtp 1259.0 12.8
+29/12 08:50 [64k] qwen35-4b-q8 reto1-lluvia: falló por permisos, reintento 1
+29/12 08:52 [64k] qwen35-4b-q8 reto1-lluvia: 1.0 min, 83.51 tok/s, 4012 tokens, index=True, termino=True, agente=success, turnos=3
+29/12 08:55 [64k] qwen35-4b reto1-lluvia: 3.2 min, None tok/s, 0 tokens, index=False, termino=False, agente=success, turnos=1
+29/12 08:55 [64k] Ningún token llegó del servidor en reto1-lluvia; revisar C:\AI\pruebas-qwen4\resultados\reto1-lluvia\qwen35-4b
+29/12 08:55 [64k] ERROR qwen35-4b, intento 1
+29/12 08:56 [64k] GANADORA qwen35-4b fit256-sin-mtp 1259.0 12.8
+29/12 08:59 [64k] qwen35-4b reto2-serpiente: 2.8 min, None tok/s, 0 tokens, index=False, termino=False, agente=success, turnos=1
+29/12 08:59 [64k] Ningún token llegó del servidor en reto2-serpiente; revisar C:\AI\pruebas-qwen4\resultados\reto2-serpiente\qwen35-4b
+29/12 08:59 [64k] ERROR qwen35-4b, intento 2
+29/12 09:00 [128k] GANADORA qwen35-4b fit256-sin-mtp 955.0 8.6
+29/12 09:03 [128k] qwen35-4b reto1-fuegos: 3.0 min, None tok/s, 0 tokens, index=False, termino=False, agente=success, turnos=1
+29/12 09:03 [128k] Ningún token llegó del servidor en reto1-fuegos; revisar C:\AI\pruebas-qwen4\resultados-128k\reto1-fuegos\qwen35-4b
+29/12 09:03 [128k] ERROR qwen35-4b, intento 1
+29/12 09:04 [128k] GANADORA qwen35-4b fit256-sin-mtp 955.0 8.6
+29/12 09:05 [extra] esperando a que termine todo.py
+29/12 09:07 [128k] qwen35-4b reto2-acuario: 2.8 min, None tok/s, 0 tokens, index=False, termino=False, agente=success, turnos=1
+29/12 09:07 [128k] Ningún token llegó del servidor en reto2-acuario; revisar C:\AI\pruebas-qwen4\resultados-128k\reto2-acuario\qwen35-4b
+29/12 09:07 [128k] ERROR qwen35-4b, intento 2
+29/12 09:08 TODO TERMINADO
+29/12 09:24 [extra] correr.py qwen35-4b 64K: ok
+29/12 09:56 [extra] correr.py qwen35-4b 128K: ok
+29/12 09:56 [extra] descargando Qwen3.5-9B-Q8_0.gguf
+29/12 10:08 [cola] esperando a que termine extra.py
+29/12 10:15 [extra] afinar.py qwen35-9b-q8 64K: ok
+29/12 10:37 [extra] afinar.py qwen35-9b-q8 128K: ok
+29/12 10:48 [extra] correr.py qwen35-9b-q8 64K: ok
+29/12 11:09 [extra] correr.py qwen35-9b-q8 128K: ok
+29/12 11:09 [extra] ya pasaron las 10:00: no se corre qwen35-9b
+29/12 11:09 [extra] EXTRA TERMINADO
+29/12 11:20 [cola] qwen35-4b reto1-fuegos 128K repetida (ok), y funcionó
+29/12 11:20 [cola] COLA TERMINADA
+29/12 12:02 [haiku] reto1-lluvia: 5.8 min, 83143 tokens, index=True
+29/12 12:05 [haiku] reto2-serpiente: 2.5 min, 36137 tokens, index=True
+29/12 12:10 [haiku] reto1-fuegos: 5.4 min, 80022 tokens, index=True
+29/12 12:18 [haiku] reto2-acuario: 7.5 min, 109961 tokens, index=True
+29/12 12:24 [haiku] reto3-hexagono: 5.9 min, 82748 tokens, index=True
+29/12 12:24 [resto] haiku.py  64K: ok
+29/12 13:05 [resto] afinar.py qwen35-9b 64K: ok
+29/12 13:26 [resto] 9B completo cancelado por el usuario (muy lento); no se incluye
+29/12 13:55 [ud35] descargando Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf
+29/12 13:59 [ud35] descarga completa
+29/12 14:04 [ud35] afinar.py qwen4-q3-ud35 64K: ok
+29/12 14:08 [ud35] afinar.py qwen4-q3-ud35 128K: ok
+29/12 15:21 [ud35] correr.py qwen4-q3-ud35 64K: ok
+29/12 16:30 [reinicio] esperando a que termine el acuario
+29/12 16:36 [reinicio] todo detenido, RAM libre 23.2 GB; arranca de nuevo
+29/12 16:36 [ud35] afinar.py qwen4-q3-ud35 64K: ok
+29/12 16:36 [ud35] afinar.py qwen4-q3-ud35 128K: ok
+29/12 16:36 [ud35] correr.py qwen4-q3-ud35 64K: ok
+29/12 16:36 [ud35] correr.py qwen4-q3-ud35 128K: ERROR
+29/12 16:37 [ud35] correr.py qwen4-q3-ud35 128K: ERROR
+29/12 16:38 [ud35] UD35 TERMINADO
+29/12 16:47 [ud35] afinar.py qwen4-q3-ud35 64K: ok
+29/12 16:47 [ud35] afinar.py qwen4-q3-ud35 128K: ok
+29/12 16:47 [ud35] correr.py qwen4-q3-ud35 64K: ok
+29/12 16:47 [ud35] correr.py qwen4-q3-ud35 128K: ERROR
+29/12 16:48 [ud35] correr.py qwen4-q3-ud35 128K: ERROR
+29/12 16:49 [ud35] UD35 TERMINADO
+29/12 16:49 [ud35] afinar.py qwen4-q3-ud35 64K: ok
+29/12 16:49 [ud35] afinar.py qwen4-q3-ud35 128K: ok
+29/12 16:49 [ud35] correr.py qwen4-q3-ud35 64K: ok
+29/12 17:08 [medir] esperando a que termine el hexágono
+29/12 18:05 [ud35] correr.py qwen4-q3-ud35 128K: ok
+29/12 18:05 [ud35] UD35 TERMINADO
+29/12 18:07 [medir] ISTA-DASLab 128K: escribe 29.3 tok/s (en el afinado 50.7), GPU 52 C
+29/12 18:10 [medir] Unsloth v3.5 128K: escribe 27.2 tok/s (en el afinado 44.6), GPU 52 C
+29/12 18:10 [medir] MEDICIÓN TERMINADA
+29/12 19:23 [medir] esperando a que termine el hexágono
+29/12 19:25 [medir] ISTA-DASLab 128K: escribe 48.9 tok/s (en el afinado 50.7), GPU 60 C
+29/12 19:27 [medir] Unsloth v3.5 128K: escribe 48.4 tok/s (en el afinado 44.6), GPU 60 C
+29/12 19:27 [repetir] esperando a que termine la medición
+29/12 19:27 [medir] MEDICIÓN TERMINADA
+29/12 19:27 [repetir] empieza reto2-acuario
+29/12 19:27 [freno] vigilando: corta si baja de 30 tok/s durante 5 min
+29/12 19:45 [repetir] reto2-acuario: 18 min, 42.34 tok/s, index=True
+29/12 19:45 [repetir] empieza reto3-hexagono
+29/12 20:03 [repetir] reto3-hexagono: 18 min, 41.1 tok/s, index=True
+29/12 20:03 [repetir] REPETICIÓN TERMINADA
+29/12 20:04 [freno] freno terminado
